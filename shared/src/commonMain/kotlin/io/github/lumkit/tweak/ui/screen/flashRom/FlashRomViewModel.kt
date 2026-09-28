@@ -120,11 +120,21 @@ object FlashRomViewModel : BaseViewModel() {
     val pendingPartitionPaths = _pendingPartitionPaths.asStateFlow()
 
     fun setMode(mode: LineFlashMode) {
+        if (_uiState.value.busy) return
+        val from = _mode.value
+        if (from == mode) return
+        if (from == LineFlashMode.Package && mode == LineFlashMode.Image) {
+            rememberPackageUiBeforeImage()
+        }
+        if (from == LineFlashMode.Image && mode == LineFlashMode.Package) {
+            restorePackageUiAfterImage()
+        }
         _mode.value = mode
         viewModelScope.launch { TweakDataStore.setLineFlashModeOrdinal(mode.ordinal) }
     }
 
     fun admitImages(paths: List<String>): Int {
+        if (_uiState.value.busy) return 0
         val before = _images.value.map { it.path }.toSet()
         val admitted = admitFlashImages(_images.value, paths)
         _images.value = admitted.items
@@ -134,6 +144,7 @@ object FlashRomViewModel : BaseViewModel() {
     }
 
     fun confirmPartition(path: String, partition: String) {
+        if (_uiState.value.busy) return
         val trimmed = partition.trim()
         _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
         if (trimmed.isEmpty()) {
@@ -148,38 +159,75 @@ object FlashRomViewModel : BaseViewModel() {
     }
 
     fun updatePartition(path: String, partition: String) {
+        if (_uiState.value.busy) return
         _images.value = renameFlashImage(_images.value, path, partition)
     }
 
     fun removeImage(path: String) {
+        if (_uiState.value.busy) return
         _images.value = removeFlashImage(_images.value, path)
         _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
     }
 
     fun replaceImageTasks(targets: List<FlashImageItem>) {
-        val tasks = targets.mapIndexed { index, item ->
-            val fileName = item.path.substringAfterLast('/').substringAfterLast('\\')
-            FlashTaskUi(
-                id = "image-$index",
-                stepIndex = index,
-                kind = FlashTaskKind.Flash,
-                label = "${item.partition} $fileName",
-                status = FlashTaskStatus.Pending,
-            )
+        _uiState.value = _uiState.value.copy(flashTasks = imageTasksFrom(targets))
+    }
+
+    /**
+     * 在主线程进入镜像刷写：只写入镜像任务，不重建脚本任务，也不锁 ROM 选择。
+     * 已在刷写中时不重置进度。
+     */
+    fun beginImageFlashing() {
+        val current = _uiState.value
+        if (current.phase == Phase.Flashing) return
+        rememberPackageUiBeforeImage()
+        val imageTasks = imageFlashTaskRefs(imageFlashTargets(_images.value))
+        val scriptTasks = current.selectedScript?.let(::buildFlashTasks).orEmpty().map { task ->
+            ImageFlashTaskRef(id = task.id, stepIndex = task.stepIndex, label = task.label)
         }
-        _uiState.value = _uiState.value.copy(flashTasks = tasks)
+        val kept = tasksForImageFlashing(imageTasks, scriptTasks)
+        _uiState.value = current.copy(
+            phase = Phase.Flashing,
+            errorMessage = null,
+            romSelectionLocked = romSelectionLockedDuringImageFlash(current.romSelectionLocked),
+            flashTasks = kept.map { ref ->
+                FlashTaskUi(
+                    id = ref.id,
+                    stepIndex = ref.stepIndex,
+                    kind = FlashTaskKind.Flash,
+                    label = ref.label,
+                    status = FlashTaskStatus.Pending,
+                )
+            },
+        )
     }
 
     fun onImageProgress(index: Int, percent: Int) {
         if (_uiState.value.phase != Phase.Flashing) return
+        val clamped = percent.coerceIn(0, 100)
         val tasks = _uiState.value.flashTasks.mapIndexed { i, task ->
-            if (i == index) {
-                task.copy(status = FlashTaskStatus.Running, percent = percent.coerceIn(0, 100))
-            } else {
-                task
+            when {
+                i < index -> task.copy(status = FlashTaskStatus.Done, percent = 100)
+                i == index -> task.copy(
+                    status = if (clamped >= 100) FlashTaskStatus.Done else FlashTaskStatus.Running,
+                    percent = clamped,
+                )
+                else -> task
             }
         }
         _uiState.value = _uiState.value.copy(flashTasks = tasks)
+    }
+
+    private fun imageTasksFrom(targets: List<FlashImageItem>): List<FlashTaskUi> {
+        return imageFlashTaskRefs(targets).map { ref ->
+            FlashTaskUi(
+                id = ref.id,
+                stepIndex = ref.stepIndex,
+                kind = FlashTaskKind.Flash,
+                label = ref.label,
+                status = FlashTaskStatus.Pending,
+            )
+        }
     }
 
     private val _targetFastbootDevice = MutableStateFlow<Device?>(null)
@@ -235,9 +283,10 @@ object FlashRomViewModel : BaseViewModel() {
         "",
     )
 
-    /** 镜像模式下底部按钮是否可点：需要在线设备已授权，且所有镜像都已设置分区 */
-    val imageFlashEnabled = combine(_mode, _targetFastbootDevice, _images) { mode, device, images ->
+    /** 镜像模式下底部按钮是否可点：需要在线设备已授权，且所有镜像都已设置分区；刷写中为 false */
+    val imageFlashEnabled = combine(_mode, _targetFastbootDevice, _images, _uiState) { mode, device, images, ui ->
         mode == LineFlashMode.Image &&
+            !ui.busy &&
             canStartImageFlash(device != null && device.fastbootDevice.hasPermission, images)
     }.stateIn(
         viewModelScope,
@@ -248,6 +297,12 @@ object FlashRomViewModel : BaseViewModel() {
     private var deviceWatchJob: Job? = null
     private var trackedDeviceId: String? = null
     var onRequestCancel: (() -> Unit)? = null
+    private var packagePhaseBeforeImage: Phase? = null
+    private var packageTasksBeforeImage: List<FlashTaskUi>? = null
+    private var packageRomLockBeforeImage: Boolean = false
+    private var packageErrorBeforeImage: String? = null
+    private var packageProgressBeforeImage: ProgressInfo = ProgressInfo()
+    private var packageSuggestBeforeImage: Boolean = false
 
     init {
         FastbootManager.startMonitor()
@@ -396,7 +451,21 @@ object FlashRomViewModel : BaseViewModel() {
         val current = _uiState.value
         return when (current.phase) {
             Phase.Ready, Phase.Success -> {
-                markFlashing()
+                val flashScript = packagePipelineFlashesScript(
+                    packageMode = _mode.value == LineFlashMode.Package,
+                    phaseReadyOrSuccess = true,
+                    romPackageValid = current.romPackage != null,
+                )
+                if (flashScript) {
+                    markFlashing()
+                } else {
+                    _uiState.value = current.copy(
+                        phase = Phase.Validating,
+                        errorMessage = null,
+                        progress = ProgressInfo(0, ""),
+                        flashTasks = emptyList(),
+                    )
+                }
                 true
             }
 
@@ -468,7 +537,6 @@ object FlashRomViewModel : BaseViewModel() {
             phase = Phase.Flashing,
             errorMessage = null,
             romSelectionLocked = true,
-            // 镜像模式没有脚本：保留调用方（replaceImageTasks）已经写入的任务列表
             flashTasks = script?.let(::buildFlashTasks) ?: _uiState.value.flashTasks,
         )
     }
@@ -546,6 +614,60 @@ object FlashRomViewModel : BaseViewModel() {
 
     fun resetAfterCancel() {
         _uiState.value = UiSnapshot(romPath = _uiState.value.romPath)
+        clearPackageUiBeforeImage()
+    }
+
+    private fun rememberPackageUiBeforeImage() {
+        if (packagePhaseBeforeImage != null) return
+        val ui = _uiState.value
+        packagePhaseBeforeImage = ui.phase
+        packageTasksBeforeImage = ui.flashTasks
+        packageRomLockBeforeImage = ui.romSelectionLocked
+        packageErrorBeforeImage = ui.errorMessage
+        packageProgressBeforeImage = ui.progress
+        packageSuggestBeforeImage = ui.suggestRebootFastboot
+    }
+
+    private fun restorePackageUiAfterImage() {
+        val ui = _uiState.value
+        val saved = packagePhaseBeforeImage
+        val phase = Phase.valueOf(
+            phaseNameAfterImageMode(
+                romPackagePresent = ui.romPackage != null,
+                phaseBeforeImage = (saved ?: ui.phase).name,
+            ),
+        )
+        _uiState.value = if (ui.romPackage == null) {
+            ui.copy(
+                phase = phase,
+                flashTasks = emptyList(),
+                errorMessage = null,
+                romSelectionLocked = false,
+                progress = ProgressInfo(),
+                suggestRebootFastboot = false,
+            )
+        } else if (saved != null) {
+            ui.copy(
+                phase = phase,
+                flashTasks = packageTasksBeforeImage.orEmpty(),
+                romSelectionLocked = packageRomLockBeforeImage,
+                errorMessage = packageErrorBeforeImage,
+                progress = packageProgressBeforeImage,
+                suggestRebootFastboot = packageSuggestBeforeImage,
+            )
+        } else {
+            ui
+        }
+        clearPackageUiBeforeImage()
+    }
+
+    private fun clearPackageUiBeforeImage() {
+        packagePhaseBeforeImage = null
+        packageTasksBeforeImage = null
+        packageRomLockBeforeImage = false
+        packageErrorBeforeImage = null
+        packageProgressBeforeImage = ProgressInfo()
+        packageSuggestBeforeImage = false
     }
 
     private fun buildFlashTasks(script: LineFlashScript): List<FlashTaskUi> {

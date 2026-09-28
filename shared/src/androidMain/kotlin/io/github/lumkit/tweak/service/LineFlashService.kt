@@ -36,6 +36,7 @@ import io.github.lumkit.tweak.shared.R
 import io.github.lumkit.tweak.ui.screen.flashRom.FlashRomViewModel
 import io.github.lumkit.tweak.ui.screen.flashRom.imageFlashFailureMessage
 import io.github.lumkit.tweak.ui.screen.flashRom.imageFlashTargets
+import io.github.lumkit.tweak.ui.screen.flashRom.packagePipelineFlashesScript
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -135,16 +136,24 @@ class LineFlashService : BaseService() {
         // 在真正解压/刷写前先锁定按钮，避免中间态仍可点击
         // 镜像模式不走线刷包的 ROM/脚本状态机，跳过 tryBeginPipeline 的包模式门禁
         val phaseBeforeLock = vm.uiState.value.phase
-        if (!imageMode && !vm.tryBeginPipeline()) return
-        val startFlash = phaseBeforeLock == FlashRomViewModel.Phase.Ready ||
-            phaseBeforeLock == FlashRomViewModel.Phase.Success
+        val startFlash = packagePipelineFlashesScript(
+            packageMode = !imageMode,
+            phaseReadyOrSuccess = phaseBeforeLock == FlashRomViewModel.Phase.Ready ||
+                phaseBeforeLock == FlashRomViewModel.Phase.Success,
+            romPackageValid = vm.uiState.value.romPackage != null,
+        )
+        if (imageMode) {
+            vm.beginImageFlashing()
+        } else if (!vm.tryBeginPipeline()) {
+            return
+        }
         pipelineJob = serviceScope.launch {
             val device = vm.targetFastbootDevice.value
             val romPath = vm.uiState.value.romPath
             try {
                 require(device != null) { "未选择 Fastboot 设备" }
 
-                if (vm.mode.value == FlashRomViewModel.LineFlashMode.Image) {
+                if (imageMode) {
                     runImageFlash(device.fastbootDevice)
                     return@launch
                 }
@@ -186,8 +195,6 @@ class LineFlashService : BaseService() {
     private suspend fun runImageFlash(device: FastbootDevice) {
         val vm = FlashRomViewModel
         val targets = imageFlashTargets(vm.images.value)
-        vm.replaceImageTasks(targets)
-        vm.markFlashing()
         for ((index, item) in targets.withIndex()) {
             try {
                 FastbootManager.flash(

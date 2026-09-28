@@ -314,6 +314,7 @@ private fun FlashRomScreen(
                         onDismissRequest = { showImageConfirm = false },
                         onConfirm = {
                             showImageConfirm = false
+                            viewModel.beginImageFlashing()
                             commitStartLineFlash()
                         },
                         onCancel = { showImageConfirm = false },
@@ -618,8 +619,12 @@ private fun ImageFlashContent(viewModel: FlashRomViewModel) {
         }
         if (images.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Column(modifier = Modifier.fillMaxWidth()) {
-                images.forEach { item ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp),
+            ) {
+                items(images, key = { it.path }) { item ->
                     ImageFlashRow(
                         item = item,
                         enabled = !ui.busy,
