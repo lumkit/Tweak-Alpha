@@ -5,7 +5,8 @@ import io.github.lumkit.tweak.sharednative.BatteryBridge
 internal actual object PlatformBatterySource {
     actual fun getCurrentNow(): Long? {
         val value = BatteryBridge.getCurrentNow()
-        if (value == Int.MIN_VALUE || value == 0) return null
+        // 0 µA 是有效读数（插电充满、涓流为 0），不能当成节点不可用。
+        if (value == Int.MIN_VALUE) return null
         return value.toLong()
     }
 
