@@ -18,7 +18,7 @@ actual object CrashLogStore {
 
     actual fun write(source: CrashLogSource, threadName: String, throwable: Throwable): CrashWriteResult {
         val timestamp = System.currentTimeMillis()
-        val name = "${source.fileToken}_${timestamp}_${Process.myPid()}.log"
+        val name = "${source.fileToken()}_${timestamp}_${Process.myPid()}.log"
         val text = render(source, timestamp, threadName, throwable)
         if (Process.myUid() == 0) {
             return writeWorkFile(name, text)
@@ -104,7 +104,7 @@ actual object CrashLogStore {
     private fun readEntry(path: String, head: String): CrashLogEntry? {
         val name = path.substringAfterLast('/')
         if (!name.endsWith(".log")) return null
-        val parsed = parseFileName(name) ?: return null
+        val parsed = parseCrashLogFileName(name) ?: return null
         val exception = head.lineSequence()
             .firstOrNull { it.startsWith("Exception: ") }
             ?.removePrefix("Exception: ")
@@ -118,17 +118,6 @@ actual object CrashLogStore {
             exceptionName = exception,
             preview = previewBody(head),
         )
-    }
-
-    private fun parseFileName(name: String): Pair<CrashLogSource, Long>? {
-        val match = FILE_NAME.matchEntire(name) ?: return null
-        val source = when (match.groupValues[1]) {
-            CrashLogSource.DAEMON.fileToken -> CrashLogSource.DAEMON
-            CrashLogSource.CLIENT.fileToken -> CrashLogSource.CLIENT
-            else -> return null
-        }
-        val timestamp = match.groupValues[2].toLongOrNull() ?: return null
-        return source to timestamp
     }
 
     private fun previewBody(text: String): String {
@@ -153,7 +142,7 @@ actual object CrashLogStore {
     ): String {
         val root = generateSequence(throwable) { it.cause }.last()
         return buildString {
-            append("Source: ").append(source.fileToken).append('\n')
+            append("Source: ").append(source.fileToken()).append('\n')
             append("Time: ").append(timestamp).append('\n')
             append("Pid: ").append(Process.myPid()).append('\n')
             append("Uid: ").append(Process.myUid()).append('\n')
@@ -165,14 +154,7 @@ actual object CrashLogStore {
         }
     }
 
-    private val FILE_NAME = Regex("(daemon|client)_(\\d+)_\\d+\\.log")
     private const val PREVIEW_LINES = 5
 }
-
-private val CrashLogSource.fileToken: String
-    get() = when (this) {
-        CrashLogSource.DAEMON -> "daemon"
-        CrashLogSource.CLIENT -> "client"
-    }
 
 private fun String.shellQuote(): String = "'${replace("'", "'\\''")}'"

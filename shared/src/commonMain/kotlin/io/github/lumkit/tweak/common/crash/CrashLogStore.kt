@@ -6,6 +6,7 @@ import io.github.lumkit.tweak.common.crash.CrashLogStore.publishPending
 enum class CrashLogSource {
     DAEMON,
     CLIENT,
+    FEATURE,
 }
 
 sealed interface CrashWriteResult {

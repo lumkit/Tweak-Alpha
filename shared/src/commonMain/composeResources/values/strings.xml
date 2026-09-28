@@ -178,6 +178,7 @@
     <string name="text_crash_history_empty">暂无崩溃记录</string>
     <string name="text_crash_source_daemon">守护进程</string>
     <string name="text_crash_source_client">客户端</string>
+    <string name="text_crash_source_feature">功能</string>
     <string name="text_app_version">版本信息</string>
     <string name="text_github">GitHub</string>
     <string name="text_github_web">https://github.com/lumkit/Tweak-Alpha</string>

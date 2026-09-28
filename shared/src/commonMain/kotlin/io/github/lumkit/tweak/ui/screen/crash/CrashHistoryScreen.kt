@@ -55,6 +55,7 @@ import tweak_alpha.shared.generated.resources.text_crash_history
 import tweak_alpha.shared.generated.resources.text_crash_history_empty
 import tweak_alpha.shared.generated.resources.text_crash_source_client
 import tweak_alpha.shared.generated.resources.text_crash_source_daemon
+import tweak_alpha.shared.generated.resources.text_crash_source_feature
 import tweak_alpha.shared.generated.resources.text_go_back
 
 @Composable
@@ -135,6 +136,7 @@ private fun CrashLogRow(
     val tag = when (entry.source) {
         CrashLogSource.DAEMON -> stringResource(Res.string.text_crash_source_daemon)
         CrashLogSource.CLIENT -> stringResource(Res.string.text_crash_source_client)
+        CrashLogSource.FEATURE -> stringResource(Res.string.text_crash_source_feature)
     }
     val fileName = entry.path.substringAfterLast('/')
     val description = buildString {
