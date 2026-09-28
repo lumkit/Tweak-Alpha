@@ -680,22 +680,12 @@ private fun ProcessDetailDialog(
         onDismissRequest = onDismiss,
     ) {
         val info = process ?: return@OverlayBottomSheet
-        if (loading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                InfiniteProgressIndicator(modifier = Modifier.size(24.dp))
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ProcessDetailHeader(info = info)
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ProcessDetailHeader(info = info, loading = loading)
 
                 Column(
                     modifier = Modifier
@@ -800,7 +790,6 @@ private fun ProcessDetailDialog(
                         }
                     }
                 }
-            }
         }
     }
 }
@@ -829,7 +818,10 @@ private fun ProcessShowThreadsAction(process: ProcessInfo) {
 }
 
 @Composable
-private fun ProcessDetailHeader(info: ProcessInfo) {
+private fun ProcessDetailHeader(
+    info: ProcessInfo,
+    loading: Boolean,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -866,6 +858,9 @@ private fun ProcessDetailHeader(info: ProcessInfo) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (loading) {
+            InfiniteProgressIndicator(modifier = Modifier.size(16.dp))
         }
     }
 }

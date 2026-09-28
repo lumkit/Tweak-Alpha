@@ -36,22 +36,27 @@ object ProcessUtils {
         !listCommand.isNullOrBlank() && !detailCommand.isNullOrBlank()
     }
 
-    suspend fun getAllProcess(): List<ProcessInfo> = mutex.withLock {
-        ensureProbed()
-        val cmd = listCommand?.takeIf { it.isNotBlank() } ?: return emptyList()
+    suspend fun getAllProcess(): List<ProcessInfo> {
+        val cmd = mutex.withLock {
+            ensureProbed()
+            listCommand?.takeIf { it.isNotBlank() }
+        } ?: return emptyList()
         val rows = ReusableShells.execSync(cmd).lineSequence().toList()
         if (rows.isEmpty()) return emptyList()
         val start = if (isHeaderRow(rows.first())) 1 else 0
-        rows
+        return rows
             .drop(start)
             .mapNotNull { readRow(it.trim()) }
             .toList()
             .withAppMeta()
     }
 
-    suspend fun getProcessDetail(pid: Int): ProcessInfo? = mutex.withLock {
-        ensureProbed()
-        val prefix = detailCommand?.takeIf { it.isNotBlank() } ?: return null
+    suspend fun getProcessDetail(pid: Int): ProcessInfo? {
+        // 只在锁里读命令。整表 top 的解析不再挡住详情，避免弹窗一直等列表刷新。
+        val prefix = mutex.withLock {
+            ensureProbed()
+            detailCommand?.takeIf { it.isNotBlank() }
+        } ?: return null
         val rows = ReusableShells.execSync("$prefix$pid")
             .lineSequence()
             .map { it.trim() }

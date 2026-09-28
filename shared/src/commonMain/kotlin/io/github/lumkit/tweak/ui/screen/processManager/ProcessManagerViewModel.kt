@@ -5,6 +5,7 @@ import io.github.lumkit.tweak.common.base.BaseViewModel
 import io.github.lumkit.tweak.common.utils.ProcessUtils
 import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.model.ProcessInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration.Companion.seconds
 
 enum class ProcessFilterMode {
@@ -35,6 +37,7 @@ enum class ProcessSortMode {
     None,
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 class ProcessManagerViewModel : BaseViewModel() {
     private val _supported = MutableStateFlow(false)
     val supported = _supported.asStateFlow()
@@ -77,6 +80,8 @@ class ProcessManagerViewModel : BaseViewModel() {
 
     private var refreshJob: Job? = null
     private var hasCompletedInitialRefresh = false
+
+    private val detailGeneration = AtomicInt(0)
 
     init {
         viewModelScope.launch {
@@ -139,19 +144,36 @@ class ProcessManagerViewModel : BaseViewModel() {
     }
 
     fun openDetail(process: ProcessInfo) {
+        val generation = detailGeneration.fetchAndAdd(1) + 1
+        // 列表行已经够显示。详情补全失败或卡住时，不能把整张表留在转圈。
+        _detail.value = process
+        _detailLoading.value = true
         viewModelScope.launch {
-            _detailLoading.value = true
-            _detail.value = process
-            val detail = withContext(Dispatchers.IO) {
-                ProcessUtils.getProcessDetail(process.pid)?.withAppMeta()
-                    ?: process
+            delay(8.seconds)
+            if (generation == detailGeneration.load()) {
+                _detailLoading.value = false
             }
-            _detail.value = detail
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = try {
+                ProcessUtils.getProcessDetail(process.pid)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (generation != detailGeneration.load()) {
+                return@launch
+            }
+            if (loaded != null) {
+                _detail.value = loaded
+            }
             _detailLoading.value = false
         }
     }
 
     fun dismissDetail() {
+        detailGeneration.fetchAndAdd(1)
         _detail.value = null
         _detailLoading.value = false
     }
