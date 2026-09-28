@@ -29,12 +29,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import io.github.lumkit.tweak.common.utils.ripple
-import io.github.lumkit.tweak.model.CrashSession
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
+import io.github.lumkit.tweak.model.CrashSession
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Navigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.navigation.rememberNavigationState
+import io.github.lumkit.tweak.ui.screen.crash.CrashHistoryDetailScreen
 import io.github.lumkit.tweak.ui.screen.crash.CrashHistoryScreen
 import io.github.lumkit.tweak.ui.screen.crash.CrashScreen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureRegistry
@@ -184,8 +185,13 @@ private fun AppRoute(
             entry<Screen.FilePicker> {
                 FilePickerScreen(it)
             }
+
             entry<Screen.FpsRecordThreads> {
                 FpsRecordThreadsScreen(it.id)
+            }
+
+            entry<Screen.CrashDetail> {
+                CrashHistoryDetailScreen(it)
             }
         }
     }

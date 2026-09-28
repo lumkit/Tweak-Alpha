@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.model.selectNativeFileBackend
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * 统一的 Native 文件访问入口。
@@ -112,6 +114,37 @@ object Files {
      */
     suspend fun writeText(path: String, text: String): NativeFileResult<Unit> {
         return getService().writeText(path, text)
+    }
+
+    /**
+     * 打开只读流。调用方负责关闭。
+     *
+     * 特权后端通过文件描述符读取，适合大文件，不会把整个文件读进内存。
+     *
+     * @param path 目标文件路径
+     * @return 成功时返回未关闭的输入流
+     */
+    suspend fun openRead(path: String): NativeFileResult<InputStream> {
+        return getService().openRead(path)
+    }
+
+    /**
+     * 打开只写流。调用方负责关闭。
+     *
+     * [truncate] 为 true 时覆盖已有内容，为 false 时追加到文件末尾。
+     * 用户后端不支持写入。
+     *
+     * @param path 目标文件路径
+     * @param create 目标不存在时是否创建
+     * @param truncate 是否覆盖
+     * @return 成功时返回未关闭的输出流
+     */
+    suspend fun openWrite(
+        path: String,
+        create: Boolean = true,
+        truncate: Boolean = true,
+    ): NativeFileResult<OutputStream> {
+        return getService().openWrite(path, create, truncate)
     }
 
     /**

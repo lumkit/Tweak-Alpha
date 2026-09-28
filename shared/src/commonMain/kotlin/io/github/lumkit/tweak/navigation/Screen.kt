@@ -18,6 +18,9 @@ sealed class Screen: NavKey {
     data object Crash : Screen()
 
     @Serializable
+    data class CrashDetail(val path: String): Screen()
+
+    @Serializable
     data object UpdateSystem: Screen()
 
     @Serializable

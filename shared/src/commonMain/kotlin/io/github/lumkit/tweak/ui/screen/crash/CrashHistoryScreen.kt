@@ -5,26 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.shapes.Rectangle
@@ -45,14 +34,10 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.crash.CrashLogEntry
 import io.github.lumkit.tweak.common.crash.CrashLogSource
-import io.github.lumkit.tweak.common.crash.CrashLogStore
 import io.github.lumkit.tweak.common.utils.formatDateTime
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import io.github.lumkit.tweak.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
@@ -63,7 +48,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
@@ -73,39 +57,12 @@ import tweak_alpha.shared.generated.resources.text_crash_source_client
 import tweak_alpha.shared.generated.resources.text_crash_source_daemon
 import tweak_alpha.shared.generated.resources.text_go_back
 
-class CrashHistoryViewModel : ViewModel() {
-    private val _items = MutableStateFlow<List<CrashLogEntry>>(emptyList())
-    val items = _items.asStateFlow()
-
-    private val _loading = MutableStateFlow(true)
-    val loading = _loading.asStateFlow()
-
-    private val _detail = MutableStateFlow("")
-    val detail = _detail.asStateFlow()
-
-    init {
-        viewModelScope.launch(Dispatchers.IO) {
-            _items.value = runCatching { CrashLogStore.list() }.getOrDefault(emptyList())
-            _loading.value = false
-        }
-    }
-
-    fun loadDetail(path: String) {
-        _detail.value = ""
-        viewModelScope.launch(Dispatchers.IO) {
-            _detail.value = runCatching { CrashLogStore.read(path) }.getOrDefault("")
-        }
-    }
-}
-
 @Composable
 fun CrashHistoryScreen(
     viewModel: CrashHistoryViewModel = viewModel { CrashHistoryViewModel() },
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
-    val detail by viewModel.detail.collectAsStateWithLifecycle()
-    var selected by remember { mutableStateOf<CrashLogEntry?>(null) }
     val navigator = LocalNavigator.current
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
@@ -162,17 +119,11 @@ fun CrashHistoryScreen(
                 }
                 items(items, key = { it.path }) { entry ->
                     CrashLogRow(entry) {
-                        selected = entry
-                        viewModel.loadDetail(entry.path)
+                        navigator.navigate(Screen.CrashDetail(entry.path))
                     }
                 }
             }
         }
-        CrashLogDetailSheet(
-            entry = selected,
-            text = detail,
-            onDismiss = { selected = null },
-        )
     }
 }
 
@@ -232,32 +183,6 @@ private fun CrashLogRow(
                 ),
                 maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CrashLogDetailSheet(
-    entry: CrashLogEntry?,
-    text: String,
-    onDismiss: () -> Unit,
-) {
-    OverlayBottomSheet(
-        show = entry != null,
-        title = entry?.path?.substringAfterLast('/').orEmpty(),
-        onDismissRequest = onDismiss,
-    ) {
-        SelectionContainer {
-            Text(
-                text = text,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-                color = MiuixTheme.colorScheme.onSurface,
-                style = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
             )
         }
     }

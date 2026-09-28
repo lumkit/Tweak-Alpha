@@ -24,6 +24,7 @@ room = "2.8.5"
 sqlite = "2.7.1"
 ksp = "2.3.9"
 reorderable = "3.1.0"
+sweeteditor-compose = "0.1.5"
 
 [libraries]
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
@@ -67,6 +68,8 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+sweeteditor-compose = { module = "io.github.lumkit:sweeteditor-compose", version.ref = "sweeteditor-compose" }
+sweetline-compose = { module = "io.github.lumkit:sweetline-compose", version.ref = "sweeteditor-compose" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

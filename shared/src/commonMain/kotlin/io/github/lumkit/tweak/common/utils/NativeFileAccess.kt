@@ -1,5 +1,8 @@
 package io.github.lumkit.tweak.common.utils
 
+import java.io.InputStream
+import java.io.OutputStream
+
 enum class NativeFileBackend {
     User,
     ROOT,
@@ -75,6 +78,22 @@ interface NativeFileService {
     suspend fun writeBytes(path: String, bytes: ByteArray): NativeFileResult<Unit>
 
     suspend fun writeText(path: String, text: String): NativeFileResult<Unit>
+
+    /**
+     * 打开只读流。调用方负责关闭。
+     * 特权后端通过文件描述符读取，不会把整个文件读进内存。
+     */
+    suspend fun openRead(path: String): NativeFileResult<InputStream>
+
+    /**
+     * 打开只写流。调用方负责关闭。
+     * [truncate] 为 true 时覆盖，为 false 时追加。
+     */
+    suspend fun openWrite(
+        path: String,
+        create: Boolean = true,
+        truncate: Boolean = true,
+    ): NativeFileResult<OutputStream>
 
     suspend fun delete(path: String, recursive: Boolean = false): NativeFileResult<Unit>
 

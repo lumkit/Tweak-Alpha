@@ -129,6 +129,16 @@ private object UserNativeFileService : NativeFileService {
 
     override suspend fun writeText(path: String, text: String) = unsupported("writeText", path)
 
+    override suspend fun openRead(path: String): NativeFileResult<java.io.InputStream> {
+        return runFile("openRead", path) { file(path).inputStream() }
+    }
+
+    override suspend fun openWrite(
+        path: String,
+        create: Boolean,
+        truncate: Boolean,
+    ) = unsupported("openWrite", path)
+
     override suspend fun delete(path: String, recursive: Boolean) = unsupported("delete", path)
 
     override suspend fun mkdirs(path: String) = unsupported("mkdirs", path)
@@ -257,6 +267,56 @@ internal suspend fun openPrivilegedReadOnlyFd(
     }
 }
 
+private suspend fun openPrivilegedRead(
+    backend: NativeFileBackend,
+    path: String,
+): NativeFileResult<java.io.InputStream> {
+    return try {
+        val pfd = openPrivilegedReadOnlyFd(backend, path)
+        NativeFileResult.Success(android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd))
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        privilegedStreamFailure(backend, "openRead", path, e)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (throwable: Throwable) {
+        privilegedStreamFailure(backend, "openRead", path, throwable)
+    }
+}
+
+private suspend fun openPrivilegedWrite(
+    backend: NativeFileBackend,
+    path: String,
+    create: Boolean,
+    truncate: Boolean,
+): NativeFileResult<java.io.OutputStream> {
+    return try {
+        val pfd = openPrivilegedWriteOnlyFd(backend, path, create, truncate)
+        NativeFileResult.Success(android.os.ParcelFileDescriptor.AutoCloseOutputStream(pfd))
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        privilegedStreamFailure(backend, "openWrite", path, e)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (throwable: Throwable) {
+        privilegedStreamFailure(backend, "openWrite", path, throwable)
+    }
+}
+
+private fun privilegedStreamFailure(
+    backend: NativeFileBackend,
+    operation: String,
+    path: String,
+    throwable: Throwable,
+): NativeFileResult.Failure {
+    return NativeFileResult.Failure(
+        NativeFileError(
+            backend = backend,
+            operation = operation,
+            primaryPath = path,
+            message = throwable.message ?: throwable.toString(),
+        )
+    )
+}
+
 internal suspend fun openPrivilegedWriteOnlyFd(
     backend: NativeFileBackend,
     path: String,
@@ -346,6 +406,18 @@ private object RootNativeFileService : NativeFileService {
         return executeUnit("writeText", path) { service ->
             service.writeText(path, text)
         }
+    }
+
+    override suspend fun openRead(path: String): NativeFileResult<java.io.InputStream> {
+        return openPrivilegedRead(backend, path)
+    }
+
+    override suspend fun openWrite(
+        path: String,
+        create: Boolean,
+        truncate: Boolean,
+    ): NativeFileResult<java.io.OutputStream> {
+        return openPrivilegedWrite(backend, path, create, truncate)
     }
 
     override suspend fun delete(path: String, recursive: Boolean): NativeFileResult<Unit> {
@@ -683,6 +755,18 @@ private object ShizukuNativeFileService : NativeFileService {
         return executeUnit("writeText", path) { service ->
             service.writeText(path, text)
         }
+    }
+
+    override suspend fun openRead(path: String): NativeFileResult<java.io.InputStream> {
+        return openPrivilegedRead(backend, path)
+    }
+
+    override suspend fun openWrite(
+        path: String,
+        create: Boolean,
+        truncate: Boolean,
+    ): NativeFileResult<java.io.OutputStream> {
+        return openPrivilegedWrite(backend, path, create, truncate)
     }
 
     override suspend fun delete(path: String, recursive: Boolean): NativeFileResult<Unit> {

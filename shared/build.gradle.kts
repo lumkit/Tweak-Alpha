@@ -82,6 +82,9 @@ kotlin {
             // reorderable
             implementation(libs.reorderable)
 
+            // editor
+            implementation(libs.sweeteditor.compose)
+            implementation(libs.sweetline.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
