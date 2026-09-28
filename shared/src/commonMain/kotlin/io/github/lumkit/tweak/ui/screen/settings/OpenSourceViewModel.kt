@@ -136,6 +136,18 @@ class OpenSourceViewModel : BaseViewModel() {
                 tip = "Shizuku API is the API provided by Shizuku and Sui. With Shizuku API, you can call your Java or JNI code with root or shell identity. Version 13.1.5",
                 url = "https://github.com/RikkaApps/Shizuku-API",
             ),
+            LicenseBean(
+                title = "SweetEditor Compose",
+                author = "lumkit",
+                tip = "Compose Multiplatform code editor backed by the SweetEditor C++ core. AGPL-3.0. Version 0.1.5",
+                url = "https://github.com/lumkit/SweetEditorCompose",
+            ),
+            LicenseBean(
+                title = "SweetLine Compose",
+                author = "lumkit",
+                tip = "Compose Multiplatform SweetLine highlight bindings for SweetEditor. AGPL-3.0. Version 0.1.5",
+                url = "https://github.com/lumkit/SweetEditorCompose",
+            ),
         ).filter {
             it.tip.isNotBlank()
                     && it.url.isNotBlank()
