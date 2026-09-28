@@ -111,7 +111,7 @@ fun CrashHistoryScreen(
                         ) {
                             Text(
                                 text = stringResource(Res.string.text_crash_history_empty),
-                                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                                modifier = Modifier.padding(horizontal = 28.dp),
                                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                 style = MiuixTheme.textStyles.body2,
                             )
