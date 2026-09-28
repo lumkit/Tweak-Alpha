@@ -18,10 +18,10 @@ import java.util.concurrent.ConcurrentHashMap
  * [rememberFilePickerLauncher] 注册的回调返回已选路径列表。
  */
 class FilePickerLauncher internal constructor(
-    private val onLaunch: (FilePickerAction) -> Unit,
+    private val onLaunch: (FilePickerAction, Int) -> Unit,
 ) {
-    fun launch(action: FilePickerAction) {
-        onLaunch(action)
+    fun launch(action: FilePickerAction, maxSelection: Int = 0) {
+        onLaunch(action, maxSelection)
     }
 }
 
@@ -52,7 +52,7 @@ fun rememberFilePickerLauncher(
     }
 
     return remember(navigator, requestId, onResultState) {
-        FilePickerLauncher { action ->
+        FilePickerLauncher { action, maxSelection ->
             FilePickerResultRegistry.register(requestId) { paths ->
                 onResultState.value(paths)
             }
@@ -61,6 +61,7 @@ fun rememberFilePickerLauncher(
                 Screen.FilePicker(
                     requestId = requestId,
                     action = action,
+                    maxSelection = maxSelection,
                 )
             )
         }

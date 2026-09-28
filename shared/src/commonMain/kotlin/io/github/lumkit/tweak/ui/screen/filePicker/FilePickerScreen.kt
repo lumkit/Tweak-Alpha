@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
+import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.Const
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
@@ -38,6 +39,8 @@ import io.github.lumkit.tweak.common.utils.FileEntry
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -62,6 +65,7 @@ import tweak_alpha.shared.generated.resources.ic_folder
 import tweak_alpha.shared.generated.resources.text_file_picker_confirm
 import tweak_alpha.shared.generated.resources.text_file_picker_empty
 import tweak_alpha.shared.generated.resources.text_file_picker_load_failed
+import tweak_alpha.shared.generated.resources.text_file_picker_max_selection
 import tweak_alpha.shared.generated.resources.text_file_picker_open_folder
 import tweak_alpha.shared.generated.resources.text_file_picker_parent
 import tweak_alpha.shared.generated.resources.text_file_picker_select_current_folder
@@ -83,6 +87,8 @@ fun FilePickerScreen(route: Screen.FilePicker) {
     val rootPath = remember { Const.Path.externalStorage.trimEnd('/') }
     var currentPath by remember { mutableStateOf(rootPath) }
     val listingScope = rememberCoroutineScope()
+    val snackbarScope = rememberCoroutineScope()
+    val hostState = LocalSnackBarHostState.current
     val listing = remember(listingScope) { DirectoryListing(listingScope) }
     val entries by listing.entries.collectAsStateWithLifecycle()
     val loading by listing.loading.collectAsStateWithLifecycle()
@@ -117,7 +123,25 @@ fun FilePickerScreen(route: Screen.FilePicker) {
         currentPath != "/" && currentPath.isNotBlank()
     }
     val currentSelected = currentPath in selectedPaths
-    val confirmEnabled = selectedPaths.isNotEmpty()
+    val confirmEnabled = selectedPaths.isNotEmpty() &&
+        !(route.maxSelection > 0 && selectedPaths.size > route.maxSelection)
+
+    val togglePath: (String) -> Unit = { path ->
+        val update = toggleFileSelection(
+            current = selectedPaths,
+            path = path,
+            multiSelect = route.action.isMultiSelect,
+            maxSelection = route.maxSelection,
+        )
+        selectedPaths = update.paths
+        if (route.maxSelection > 0 && update.rejected) {
+            snackbarScope.launch {
+                hostState.showSnackbar(
+                    getString(Res.string.text_file_picker_max_selection, route.maxSelection),
+                )
+            }
+        }
+    }
 
     ScreenSurface {
         Scaffold(
@@ -170,13 +194,7 @@ fun FilePickerScreen(route: Screen.FilePicker) {
                                             onClick = null,
                                         )
                                     },
-                                    onClick = {
-                                        selectedPaths = toggleSelection(
-                                            current = selectedPaths,
-                                            path = currentPath,
-                                            multiSelect = route.action.isMultiSelect,
-                                        )
-                                    },
+                                    onClick = { togglePath(currentPath) },
                                 )
                             }
                         }
@@ -250,13 +268,7 @@ fun FilePickerScreen(route: Screen.FilePicker) {
                                     action = route.action,
                                     selected = entry.path in selectedPaths,
                                     onOpenDirectory = { currentPath = entry.path },
-                                    onToggle = {
-                                        selectedPaths = toggleSelection(
-                                            current = selectedPaths,
-                                            path = entry.path,
-                                            multiSelect = route.action.isMultiSelect,
-                                        )
-                                    },
+                                    onToggle = { togglePath(entry.path) },
                                 )
                             }
                         }
@@ -346,18 +358,6 @@ private fun FilePickerEntryItem(
                 }
             },
         )
-    }
-}
-
-private fun toggleSelection(
-    current: Set<String>,
-    path: String,
-    multiSelect: Boolean,
-): Set<String> {
-    return if (multiSelect) {
-        if (path in current) current - path else current + path
-    } else {
-        if (path in current) emptySet() else setOf(path)
     }
 }
 

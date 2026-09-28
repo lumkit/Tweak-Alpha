@@ -66,6 +66,7 @@ sealed class Screen: NavKey {
     data class FilePicker(
         val requestId: String,
         val action: FilePickerAction,
+        val maxSelection: Int = 0,
     ) : Screen()
 
     @Serializable

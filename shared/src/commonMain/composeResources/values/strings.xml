@@ -306,6 +306,7 @@
     <string name="text_file_picker_up">返回上级</string>
     <string name="text_file_picker_select_current_folder">选择当前文件夹</string>
     <string name="text_file_picker_open_folder">打开文件夹</string>
+    <string name="text_file_picker_max_selection">一次最多选择 %1$d 个文件</string>
     <string name="text_start_flash">开始刷机</string>
     <string name="text_flash_verify_and_flash">校验ROM并刷入</string>
     <string name="text_flash_choose_script">刷写脚本</string>
