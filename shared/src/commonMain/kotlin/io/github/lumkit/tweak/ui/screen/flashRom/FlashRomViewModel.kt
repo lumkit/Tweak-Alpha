@@ -116,8 +116,6 @@ object FlashRomViewModel : BaseViewModel() {
     val mode = _mode.asStateFlow()
     private val _images = MutableStateFlow<List<FlashImageItem>>(emptyList())
     val images = _images.asStateFlow()
-    private val _pendingPartitionPaths = MutableStateFlow<List<String>>(emptyList())
-    val pendingPartitionPaths = _pendingPartitionPaths.asStateFlow()
 
     fun setMode(mode: LineFlashMode) {
         if (_uiState.value.busy) return
@@ -135,27 +133,9 @@ object FlashRomViewModel : BaseViewModel() {
 
     fun admitImages(paths: List<String>): Int {
         if (_uiState.value.busy) return 0
-        val before = _images.value.map { it.path }.toSet()
         val admitted = admitFlashImages(_images.value, paths)
         _images.value = admitted.items
-        val added = admitted.items.map { it.path }.filter { it !in before }
-        _pendingPartitionPaths.value = _pendingPartitionPaths.value + added
         return admitted.dropped
-    }
-
-    fun confirmPartition(path: String, partition: String) {
-        if (_uiState.value.busy) return
-        val trimmed = partition.trim()
-        _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
-        if (trimmed.isEmpty()) {
-            _images.value = removeFlashImage(_images.value, path)
-            return
-        }
-        _images.value = renameFlashImage(_images.value, path, trimmed)
-    }
-
-    fun dismissPartition(path: String) {
-        confirmPartition(path, "")
     }
 
     fun updatePartition(path: String, partition: String) {
@@ -166,7 +146,6 @@ object FlashRomViewModel : BaseViewModel() {
     fun removeImage(path: String) {
         if (_uiState.value.busy) return
         _images.value = removeFlashImage(_images.value, path)
-        _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
     }
 
     fun replaceImageTasks(targets: List<FlashImageItem>) {

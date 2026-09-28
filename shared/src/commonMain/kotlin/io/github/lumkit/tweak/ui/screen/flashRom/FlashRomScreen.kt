@@ -97,8 +97,8 @@ import tweak_alpha.shared.generated.resources.text_choose_rom_title
 import tweak_alpha.shared.generated.resources.text_connected_fastboot_device
 import tweak_alpha.shared.generated.resources.text_devices
 import tweak_alpha.shared.generated.resources.text_dialog_cancel
+import tweak_alpha.shared.generated.resources.text_dialog_confirm
 import tweak_alpha.shared.generated.resources.text_feature_rule_description_update_sys
-import tweak_alpha.shared.generated.resources.text_file_picker_confirm
 import tweak_alpha.shared.generated.resources.text_flash_choose_script
 import tweak_alpha.shared.generated.resources.text_flash_choose_script_summary
 import tweak_alpha.shared.generated.resources.text_flash_error_item
@@ -106,6 +106,7 @@ import tweak_alpha.shared.generated.resources.text_flash_image_choose
 import tweak_alpha.shared.generated.resources.text_flash_image_drop_limit
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_dialog_title
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_label
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_target
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_unset
 import tweak_alpha.shared.generated.resources.text_flash_image_start
 import tweak_alpha.shared.generated.resources.text_flash_image_title
@@ -589,7 +590,6 @@ private fun LineFlashScript.displayLabel(): String {
 @Composable
 private fun ImageFlashContent(viewModel: FlashRomViewModel) {
     val images by viewModel.images.collectAsStateWithLifecycle()
-    val pendingPaths by viewModel.pendingPartitionPaths.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val hostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
@@ -637,16 +637,6 @@ private fun ImageFlashContent(viewModel: FlashRomViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
     }
 
-    val pendingPath = pendingPaths.firstOrNull()
-    if (pendingPath != null) {
-        PartitionInputDialog(
-            path = pendingPath,
-            initialValue = "",
-            onConfirm = { partition -> viewModel.confirmPartition(pendingPath, partition) },
-            onCancel = { viewModel.dismissPartition(pendingPath) },
-        )
-    }
-
     val editPath = editingPath
     if (editPath != null) {
         val current = images.firstOrNull { it.path == editPath }?.partition.orEmpty()
@@ -672,9 +662,9 @@ private fun ImageFlashRow(
     val fileName = item.path.substringAfterLast('/').substringAfterLast('\\')
     BasicComponent(
         title = fileName,
-        summary = item.partition.ifBlank {
-            stringResource(Res.string.text_flash_image_partition_unset)
-        },
+        summary = item.partition.takeIf { it.isNotBlank() }?.let {
+            stringResource(Res.string.text_flash_image_partition_target).format(it)
+        } ?: stringResource(Res.string.text_flash_image_partition_unset),
         onClick = onEditPartition,
         enabled = enabled,
         endActions = {
@@ -682,6 +672,7 @@ private fun ImageFlashRow(
                 Icon(
                     imageVector = MiuixIcons.Close,
                     contentDescription = null,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         },
@@ -721,7 +712,7 @@ private fun PartitionInputDialog(
                     onClick = { onConfirm(value) },
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    Text(stringResource(Res.string.text_file_picker_confirm))
+                    Text(stringResource(Res.string.text_dialog_confirm))
                 }
                 Button(
                     modifier = Modifier.weight(1f),
