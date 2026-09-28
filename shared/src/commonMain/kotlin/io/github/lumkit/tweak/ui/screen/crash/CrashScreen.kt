@@ -3,12 +3,9 @@ package io.github.lumkit.tweak.ui.screen.crash
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,24 +13,32 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.lumkit.sweeteditor.EditorTheme
+import io.github.lumkit.sweeteditor.SweetEditor
+import io.github.lumkit.sweeteditor.highlight.HighlightDocumentDescriptor
+import io.github.lumkit.sweeteditor.highlight.HighlightFeatureFlags
+import io.github.lumkit.sweeteditor.highlight.HighlightTheme
+import io.github.lumkit.sweeteditor.highlight.SweetLineHighlight
+import io.github.lumkit.sweeteditor.highlight.SweetLineHighlightConfig
+import io.github.lumkit.sweeteditor.rememberSweetEditorController
 import io.github.lumkit.tweak.LocalSnackBarHostState
+import io.github.lumkit.tweak.ThemeViewModel
 import io.github.lumkit.tweak.common.component.ScreenSurface
-import io.github.lumkit.tweak.common.component.TopBar
+import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.utils.copyTextToClipboard
 import io.github.lumkit.tweak.common.utils.formatDateTime
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
@@ -53,7 +58,6 @@ import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_crash
 import tweak_alpha.shared.generated.resources.text_crash_app_info
@@ -74,13 +78,42 @@ import tweak_alpha.shared.generated.resources.text_crash_version
 @Composable
 fun CrashScreen() {
     val report = remember { CrashSession.peek() }
-    val direction = LocalLayoutDirection.current
+    val viewModel: ThemeViewModel = viewModel { ThemeViewModel() }
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdropColor()
     val snackbarHostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
     val copySuccess = stringResource(Res.string.text_crash_copy_success)
     val copyLabel = stringResource(Res.string.text_crash_copy)
+    val isDark by viewModel.isDark.collectAsStateWithLifecycle()
+    val controller = rememberSweetEditorController(initialText = report?.stackTrace.orEmpty())
+    val highlight = remember(isDark) {
+        SweetLineHighlight(
+            SweetLineHighlightConfig(
+                document = HighlightDocumentDescriptor(
+                    fileName = "Main.kt",
+                    languageId = "kotlin",
+                ),
+                theme = when {
+                    isDark -> HighlightTheme.dark()
+                    else -> HighlightTheme.light()
+                },
+                features = HighlightFeatureFlags(
+                    syntaxHighlight = true,
+                    indentGuides = false,
+                    matchedBrackets = true,
+                    rainbowBrackets = true,
+                ),
+            ),
+        )
+    }
+
+    DisposableEffect(controller, highlight) {
+        val binding = highlight.bind(controller)
+        onDispose {
+            binding.close()
+        }
+    }
 
     fun restartAfterCrash() {
         CrashSession.clear()
@@ -92,7 +125,7 @@ fun CrashScreen() {
     ScreenSurface {
         Scaffold(
             topBar = {
-                TopBar(
+                SmallTopAppBar(
                     title = stringResource(Res.string.text_crash),
                     scrollBehavior = scrollBehavior,
                     backdrop = backdrop,
@@ -140,44 +173,44 @@ fun CrashScreen() {
             },
             containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
-            Column(
-                modifier = Modifier
-                    .layerBackdrop(backdrop)
-                    .fillMaxSize()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        PaddingValues(
-                            start = padding.calculateStartPadding(direction) + 16.dp,
-                            top = padding.calculateTopPadding() + 12.dp,
-                            end = padding.calculateEndPadding(direction) + 16.dp,
-                            bottom = padding.calculateBottomPadding() + 12.dp,
-                        )
-                    ),
-            ) {
-                if (report == null) {
-                    Text(
-                        text = stringResource(Res.string.text_crash_empty),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            if (report == null) {
+                Text(
+                    modifier = Modifier.padding(padding).padding(16.dp),
+                    text = stringResource(Res.string.text_crash_empty),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+                ) {
+                    CrashInfoSection(
+                        report = report,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
                     )
-                } else {
-                    CrashInfoSection(report = report)
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         text = stringResource(Res.string.text_crash_stack_trace),
                         style = MiuixTheme.textStyles.title4,
                         color = MiuixTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    SelectionContainer {
-                        Text(
-                            text = report.stackTrace,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                        )
-                    }
+                    SweetEditor(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        controller = controller,
+                        theme = when {
+                            isDark -> EditorTheme.dark()
+                            else -> EditorTheme.light()
+                        },
+                        settings = controller.getSettings().copy(
+                            readOnly = true,
+                        ),
+                    )
                 }
             }
         }
@@ -185,7 +218,10 @@ fun CrashScreen() {
 }
 
 @Composable
-private fun CrashInfoSection(report: CrashReport) {
+private fun CrashInfoSection(
+    report: CrashReport,
+    modifier: Modifier = Modifier,
+) {
     val timeText = remember(report.timestamp) {
         formatDateTime(report.timestamp, "yyyy-MM-dd HH:mm:ss")
     }
@@ -224,13 +260,15 @@ private fun CrashInfoSection(report: CrashReport) {
         ),
     )
 
-    Text(
-        text = stringResource(Res.string.text_crash_app_info),
-        style = MiuixTheme.textStyles.title4,
-        color = MiuixTheme.colorScheme.onSurface,
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    CrashDetailColumn(items = items)
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(Res.string.text_crash_app_info),
+            style = MiuixTheme.textStyles.title4,
+            color = MiuixTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        CrashDetailColumn(items = items)
+    }
 }
 
 private data class CrashDetailItem(
