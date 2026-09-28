@@ -408,6 +408,8 @@
     <string name="text_float_navigation_bar_description">启用类似IOS风格的悬浮底部导航栏</string>
     <string name="text_navigation_bar_enable_blur">高斯模糊</string>
     <string name="text_navigation_bar_enable_blur_description">启用全局高斯模糊效果</string>
+    <string name="text_compact_toolbar">紧凑工具栏</string>
+    <string name="text_compact_toolbar_description">开启后顶栏改为紧凑高度，不再显示大标题</string>
     <string name="text_float_navigation_bar_enable_liquidity">液态玻璃</string>
     <string name="text_float_navigation_bar_enable_liquidity_description">启用悬浮底部导航栏液态玻璃效果</string>
     <string name="text_process_info_overview">进程信息概览</string>

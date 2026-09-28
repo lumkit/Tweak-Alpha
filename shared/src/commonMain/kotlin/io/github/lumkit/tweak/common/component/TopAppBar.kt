@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -12,8 +13,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.Backdrop
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
+import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBar
@@ -32,6 +35,20 @@ fun TopBar(
 ) {
     val background = MiuixTheme.colorScheme.surface
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
+    val compactToolbar by AppearanceSettingsStore.compactToolbar.collectAsStateWithLifecycle()
+
+    if (compactToolbar) {
+        SmallTopAppBar(
+            title = title,
+            modifier = modifier,
+            subTitle = subTitle,
+            scrollBehavior = scrollBehavior,
+            backdrop = backdrop,
+            navigationIcon = navigationIcon,
+            actions = actions,
+        )
+        return
+    }
 
     TopAppBar(
         title = title,

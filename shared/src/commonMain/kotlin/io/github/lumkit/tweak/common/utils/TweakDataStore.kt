@@ -70,6 +70,7 @@ object TweakDataStore {
     private val autoStartAppSwitch = booleanPreferencesKey("auto_start_app_switch")
     // 后台隐藏：开启后不在最近任务列表显示
     private val hideInBackground = booleanPreferencesKey("hide_in_background")
+    private val compactToolbar = booleanPreferencesKey("compact_toolbar")
     // 是否自动监听系统更新并推送通知（关闭后需进入系统更新页才发通知）
     private val autoListenSystemUpdate = booleanPreferencesKey("auto_listen_system_update")
     // 是否申请过通知权限
@@ -370,6 +371,18 @@ object TweakDataStore {
 
     fun hideInBackgroundFlow(): Flow<Boolean> = preferences.data.map {
         it[hideInBackground] ?: false
+    }
+
+    fun compactToolbarFlow(): Flow<Boolean> = preferences.data.map {
+        it[compactToolbar] ?: false
+    }
+
+    suspend fun setCompactToolbar(enabled: Boolean) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[compactToolbar] = enabled
+            }
+        }
     }
 
     suspend fun setHideInBackground(enable: Boolean) {

@@ -112,6 +112,8 @@ import tweak_alpha.shared.generated.resources.text_battery_dual_cell
 import tweak_alpha.shared.generated.resources.text_battery_dual_cell_description
 import tweak_alpha.shared.generated.resources.text_battery_ignore_optimization_white_list
 import tweak_alpha.shared.generated.resources.text_battery_ignore_optimization_white_list_description
+import tweak_alpha.shared.generated.resources.text_compact_toolbar
+import tweak_alpha.shared.generated.resources.text_compact_toolbar_description
 import tweak_alpha.shared.generated.resources.text_battery_record_sample_interval
 import tweak_alpha.shared.generated.resources.text_battery_record_sample_interval_description
 import tweak_alpha.shared.generated.resources.text_battery_unit_calibration
@@ -358,6 +360,18 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                 onCheckedChange = {
                     viewModel.setEnableBlur(it)
                 }
+            )
+        }
+
+        // 紧凑工具栏
+        Block {
+            val compactToolbar by AppearanceSettingsStore.compactToolbar.collectAsStateWithLifecycle()
+
+            SwitchPreference(
+                title = stringResource(Res.string.text_compact_toolbar),
+                summary = stringResource(Res.string.text_compact_toolbar_description),
+                checked = compactToolbar,
+                onCheckedChange = AppearanceSettingsStore::setCompactToolbar,
             )
         }
 

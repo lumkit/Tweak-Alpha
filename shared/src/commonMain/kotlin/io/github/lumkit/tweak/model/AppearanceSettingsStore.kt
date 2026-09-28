@@ -49,6 +49,14 @@ object AppearanceSettingsStore {
             initialValue = false,
         )
 
+    val compactToolbar: StateFlow<Boolean> = TweakDataStore.compactToolbarFlow()
+        .distinctUntilChanged()
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false,
+        )
+
     val globalScaleDensity: StateFlow<Float> = TweakDataStore.globalScaleDensityFlow()
         .distinctUntilChanged()
         .stateIn(
@@ -60,6 +68,12 @@ object AppearanceSettingsStore {
     fun setHideInBackground(enabled: Boolean) {
         scope.launch {
             TweakDataStore.setHideInBackground(enabled)
+        }
+    }
+
+    fun setCompactToolbar(enabled: Boolean) {
+        scope.launch {
+            TweakDataStore.setCompactToolbar(enabled)
         }
     }
 
