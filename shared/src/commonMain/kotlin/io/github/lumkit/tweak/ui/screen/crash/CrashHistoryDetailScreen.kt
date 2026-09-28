@@ -3,7 +3,6 @@ package io.github.lumkit.tweak.ui.screen.crash
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,18 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.lumkit.sweeteditor.EditorTheme
-import io.github.lumkit.sweeteditor.SweetEditor
-import io.github.lumkit.sweeteditor.highlight.HighlightDocumentDescriptor
-import io.github.lumkit.sweeteditor.highlight.HighlightFeatureFlags
-import io.github.lumkit.sweeteditor.highlight.HighlightTheme
-import io.github.lumkit.sweeteditor.highlight.SweetLineHighlight
-import io.github.lumkit.sweeteditor.highlight.SweetLineHighlightConfig
-import io.github.lumkit.sweeteditor.rememberSweetEditorController
 import io.github.lumkit.tweak.LocalSnackBarHostState
-import io.github.lumkit.tweak.ThemeViewModel
+import io.github.lumkit.tweak.common.component.Editor
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.utils.Files
@@ -52,7 +41,6 @@ import tweak_alpha.shared.generated.resources.text_go_back
 fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
     val path = remember(detail) { detail.path }
 
-    val viewModel: ThemeViewModel = viewModel { ThemeViewModel() }
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdropColor()
     val snackbarHostState = LocalSnackBarHostState.current
@@ -61,37 +49,7 @@ fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
     val copyLabel = stringResource(Res.string.text_crash_copy)
     val copySuccess = stringResource(Res.string.text_crash_copy_success)
 
-    val isDark by viewModel.isDark.collectAsStateWithLifecycle()
-
     var report: String? by remember { mutableStateOf(null) }
-    val controller = rememberSweetEditorController(initialText = report.orEmpty())
-    val highlight = remember(isDark) {
-        SweetLineHighlight(
-            SweetLineHighlightConfig(
-                document = HighlightDocumentDescriptor(
-                    fileName = "Main.kt",
-                    languageId = "kotlin",
-                ),
-                theme = when {
-                    isDark -> HighlightTheme.dark()
-                    else -> HighlightTheme.light()
-                },
-                features = HighlightFeatureFlags(
-                    syntaxHighlight = true,
-                    indentGuides = false,
-                    matchedBrackets = true,
-                    rainbowBrackets = true,
-                ),
-            ),
-        )
-    }
-
-    DisposableEffect(controller, highlight) {
-        val binding = highlight.bind(controller)
-        onDispose {
-            binding.close()
-        }
-    }
 
     LaunchedEffect(path) {
         report = Files.openRead(path).getOrNull()?.use {  `is` ->
@@ -99,7 +57,6 @@ fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
                 br.readText()
             }
         }
-        controller.loadDocument(report.orEmpty())
     }
 
     ScreenSurface {
@@ -146,17 +103,11 @@ fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
             containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
 
-            SweetEditor(
+            Editor(
+                value = report.orEmpty(),
                 modifier = Modifier.padding(padding)
                     .fillMaxSize(),
-                controller = controller,
-                theme = when {
-                    isDark -> EditorTheme.dark()
-                    else -> EditorTheme.light()
-                },
-                settings = controller.getSettings().copy(
-                    readOnly = true
-                )
+                readOnly = true,
             )
         }
     }

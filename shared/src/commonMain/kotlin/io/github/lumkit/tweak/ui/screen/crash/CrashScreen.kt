@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -25,18 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.lumkit.sweeteditor.EditorTheme
-import io.github.lumkit.sweeteditor.SweetEditor
-import io.github.lumkit.sweeteditor.highlight.HighlightDocumentDescriptor
-import io.github.lumkit.sweeteditor.highlight.HighlightFeatureFlags
-import io.github.lumkit.sweeteditor.highlight.HighlightTheme
-import io.github.lumkit.sweeteditor.highlight.SweetLineHighlight
-import io.github.lumkit.sweeteditor.highlight.SweetLineHighlightConfig
-import io.github.lumkit.sweeteditor.rememberSweetEditorController
 import io.github.lumkit.tweak.LocalSnackBarHostState
-import io.github.lumkit.tweak.ThemeViewModel
+import io.github.lumkit.tweak.common.component.Editor
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.utils.copyTextToClipboard
@@ -78,42 +66,12 @@ import tweak_alpha.shared.generated.resources.text_crash_version
 @Composable
 fun CrashScreen() {
     val report = remember { CrashSession.peek() }
-    val viewModel: ThemeViewModel = viewModel { ThemeViewModel() }
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdropColor()
     val snackbarHostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
     val copySuccess = stringResource(Res.string.text_crash_copy_success)
     val copyLabel = stringResource(Res.string.text_crash_copy)
-    val isDark by viewModel.isDark.collectAsStateWithLifecycle()
-    val controller = rememberSweetEditorController(initialText = report?.stackTrace.orEmpty())
-    val highlight = remember(isDark) {
-        SweetLineHighlight(
-            SweetLineHighlightConfig(
-                document = HighlightDocumentDescriptor(
-                    fileName = "Main.kt",
-                    languageId = "kotlin",
-                ),
-                theme = when {
-                    isDark -> HighlightTheme.dark()
-                    else -> HighlightTheme.light()
-                },
-                features = HighlightFeatureFlags(
-                    syntaxHighlight = true,
-                    indentGuides = false,
-                    matchedBrackets = true,
-                    rainbowBrackets = true,
-                ),
-            ),
-        )
-    }
-
-    DisposableEffect(controller, highlight) {
-        val binding = highlight.bind(controller)
-        onDispose {
-            binding.close()
-        }
-    }
 
     fun restartAfterCrash() {
         CrashSession.clear()
@@ -198,18 +156,12 @@ fun CrashScreen() {
                         color = MiuixTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    SweetEditor(
+                    Editor(
+                        value = report.stackTrace,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        controller = controller,
-                        theme = when {
-                            isDark -> EditorTheme.dark()
-                            else -> EditorTheme.light()
-                        },
-                        settings = controller.getSettings().copy(
-                            readOnly = true,
-                        ),
+                        readOnly = true,
                     )
                 }
             }
