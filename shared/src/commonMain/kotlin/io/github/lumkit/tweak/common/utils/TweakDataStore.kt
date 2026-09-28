@@ -12,6 +12,7 @@ import io.github.lumkit.tweak.common.daemon.BatteryRecordDaemonConfig
 import io.github.lumkit.tweak.common.database.battery.BatteryRecordDefaults
 import io.github.lumkit.tweak.model.BatteryDisplayType
 import io.github.lumkit.tweak.model.RuntimeMode
+import io.github.lumkit.tweak.ui.screen.flashRom.FlashRomViewModel.LineFlashMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -665,6 +666,21 @@ object TweakDataStore {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
                 preferences[processManagerFilterModeKey] = ordinal
+            }
+        }
+    }
+
+    private val lineFlashModeKey = intPreferencesKey("line_flash_mode")
+
+    fun lineFlashModeOrdinalFlow(): Flow<Int> = preferences.data.map {
+        it[lineFlashModeKey] ?: 0
+    }
+
+    suspend fun setLineFlashModeOrdinal(ordinal: Int) {
+        val normalized = if (ordinal in LineFlashMode.entries.indices) ordinal else 0
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[lineFlashModeKey] = normalized
             }
         }
     }

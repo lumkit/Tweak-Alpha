@@ -10,6 +10,7 @@ import io.github.lumkit.tweak.common.feature.LineFlashRomPackage
 import io.github.lumkit.tweak.common.feature.LineFlashScript
 import io.github.lumkit.tweak.common.feature.LineFlashScriptType
 import io.github.lumkit.tweak.common.feature.LineFlashStep
+import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.logE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -109,6 +110,78 @@ object FlashRomViewModel : BaseViewModel() {
                 ?: scripts.firstOrNull()
     }
 
+    enum class LineFlashMode { Package, Image }
+
+    private val _mode = MutableStateFlow(LineFlashMode.Package)
+    val mode = _mode.asStateFlow()
+    private val _images = MutableStateFlow<List<FlashImageItem>>(emptyList())
+    val images = _images.asStateFlow()
+    private val _pendingPartitionPaths = MutableStateFlow<List<String>>(emptyList())
+    val pendingPartitionPaths = _pendingPartitionPaths.asStateFlow()
+
+    fun setMode(mode: LineFlashMode) {
+        _mode.value = mode
+        viewModelScope.launch { TweakDataStore.setLineFlashModeOrdinal(mode.ordinal) }
+    }
+
+    fun admitImages(paths: List<String>): Int {
+        val before = _images.value.map { it.path }.toSet()
+        val admitted = admitFlashImages(_images.value, paths)
+        _images.value = admitted.items
+        val added = admitted.items.map { it.path }.filter { it !in before }
+        _pendingPartitionPaths.value = _pendingPartitionPaths.value + added
+        return admitted.dropped
+    }
+
+    fun confirmPartition(path: String, partition: String) {
+        val trimmed = partition.trim()
+        _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
+        if (trimmed.isEmpty()) {
+            _images.value = removeFlashImage(_images.value, path)
+            return
+        }
+        _images.value = renameFlashImage(_images.value, path, trimmed)
+    }
+
+    fun dismissPartition(path: String) {
+        confirmPartition(path, "")
+    }
+
+    fun updatePartition(path: String, partition: String) {
+        _images.value = renameFlashImage(_images.value, path, partition)
+    }
+
+    fun removeImage(path: String) {
+        _images.value = removeFlashImage(_images.value, path)
+        _pendingPartitionPaths.value = _pendingPartitionPaths.value.filterNot { it == path }
+    }
+
+    fun replaceImageTasks(targets: List<FlashImageItem>) {
+        val tasks = targets.mapIndexed { index, item ->
+            val fileName = item.path.substringAfterLast('/').substringAfterLast('\\')
+            FlashTaskUi(
+                id = "image-$index",
+                stepIndex = index,
+                kind = FlashTaskKind.Flash,
+                label = "${item.partition} $fileName",
+                status = FlashTaskStatus.Pending,
+            )
+        }
+        _uiState.value = _uiState.value.copy(flashTasks = tasks)
+    }
+
+    fun onImageProgress(index: Int, percent: Int) {
+        if (_uiState.value.phase != Phase.Flashing) return
+        val tasks = _uiState.value.flashTasks.mapIndexed { i, task ->
+            if (i == index) {
+                task.copy(status = FlashTaskStatus.Running, percent = percent.coerceIn(0, 100))
+            } else {
+                task
+            }
+        }
+        _uiState.value = _uiState.value.copy(flashTasks = tasks)
+    }
+
     private val _targetFastbootDevice = MutableStateFlow<Device?>(null)
     val targetFastbootDevice = _targetFastbootDevice.asStateFlow()
 
@@ -162,12 +235,27 @@ object FlashRomViewModel : BaseViewModel() {
         "",
     )
 
+    /** 镜像模式下底部按钮是否可点：需要在线设备已授权，且所有镜像都已设置分区 */
+    val imageFlashEnabled = combine(_mode, _targetFastbootDevice, _images) { mode, device, images ->
+        mode == LineFlashMode.Image &&
+            canStartImageFlash(device != null && device.fastbootDevice.hasPermission, images)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        false,
+    )
+
     private var deviceWatchJob: Job? = null
     private var trackedDeviceId: String? = null
     var onRequestCancel: (() -> Unit)? = null
 
     init {
         FastbootManager.startMonitor()
+        viewModelScope.launch {
+            TweakDataStore.lineFlashModeOrdinalFlow().collect { ordinal ->
+                _mode.value = LineFlashMode.entries.getOrNull(ordinal) ?: LineFlashMode.Package
+            }
+        }
         deviceWatchJob = viewModelScope.launch {
             combine(fastBootDevices, targetFastbootDevice, _uiState) { devices, target, ui ->
                 Triple(devices, target, ui)
@@ -380,7 +468,8 @@ object FlashRomViewModel : BaseViewModel() {
             phase = Phase.Flashing,
             errorMessage = null,
             romSelectionLocked = true,
-            flashTasks = script?.let(::buildFlashTasks).orEmpty(),
+            // 镜像模式没有脚本：保留调用方（replaceImageTasks）已经写入的任务列表
+            flashTasks = script?.let(::buildFlashTasks) ?: _uiState.value.flashTasks,
         )
     }
 

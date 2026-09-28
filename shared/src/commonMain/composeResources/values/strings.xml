@@ -295,6 +295,16 @@
     <string name="text_choose_rom_description">选择线刷包或解压后的文件夹</string>
     <string name="text_choose_rom">选择线刷包</string>
     <string name="text_choose_folder">选择文件夹</string>
+    <string name="text_line_flash_mode">线刷模式</string>
+    <string name="text_line_flash_mode_package">线刷包</string>
+    <string name="text_line_flash_mode_image">镜像</string>
+    <string name="text_flash_image_title">待刷入镜像</string>
+    <string name="text_flash_image_choose">选择镜像</string>
+    <string name="text_flash_image_drop_limit">列表最多 1000 条，未加入 %1$d 个文件</string>
+    <string name="text_flash_image_partition_dialog_title">设置分区</string>
+    <string name="text_flash_image_partition_label">分区名称</string>
+    <string name="text_flash_image_partition_unset">未设置分区</string>
+    <string name="text_flash_image_start">开始刷入镜像</string>
     <string name="text_file_picker_title_file">选择文件</string>
     <string name="text_file_picker_title_files">选择文件</string>
     <string name="text_file_picker_title_folder">选择文件夹</string>

@@ -80,7 +80,9 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -94,10 +96,19 @@ import tweak_alpha.shared.generated.resources.text_choose_rom_description
 import tweak_alpha.shared.generated.resources.text_choose_rom_title
 import tweak_alpha.shared.generated.resources.text_connected_fastboot_device
 import tweak_alpha.shared.generated.resources.text_devices
+import tweak_alpha.shared.generated.resources.text_dialog_cancel
 import tweak_alpha.shared.generated.resources.text_feature_rule_description_update_sys
+import tweak_alpha.shared.generated.resources.text_file_picker_confirm
 import tweak_alpha.shared.generated.resources.text_flash_choose_script
 import tweak_alpha.shared.generated.resources.text_flash_choose_script_summary
 import tweak_alpha.shared.generated.resources.text_flash_error_item
+import tweak_alpha.shared.generated.resources.text_flash_image_choose
+import tweak_alpha.shared.generated.resources.text_flash_image_drop_limit
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_dialog_title
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_label
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_unset
+import tweak_alpha.shared.generated.resources.text_flash_image_start
+import tweak_alpha.shared.generated.resources.text_flash_image_title
 import tweak_alpha.shared.generated.resources.text_flash_phase_error
 import tweak_alpha.shared.generated.resources.text_flash_phase_flashing
 import tweak_alpha.shared.generated.resources.text_flash_phase_ready
@@ -150,6 +161,9 @@ import tweak_alpha.shared.generated.resources.text_flash_task_slot_running
 import tweak_alpha.shared.generated.resources.text_flash_task_waiting
 import tweak_alpha.shared.generated.resources.text_flash_verify_and_flash
 import tweak_alpha.shared.generated.resources.text_go_back
+import tweak_alpha.shared.generated.resources.text_line_flash_mode
+import tweak_alpha.shared.generated.resources.text_line_flash_mode_image
+import tweak_alpha.shared.generated.resources.text_line_flash_mode_package
 import tweak_alpha.shared.generated.resources.text_line_flash_rom
 import tweak_alpha.shared.generated.resources.text_line_flash_rom_description
 import tweak_alpha.shared.generated.resources.text_no_device
@@ -197,6 +211,10 @@ private fun FlashRomScreen(
     val hostState = LocalSnackBarHostState.current
     var buttonHeight by remember { mutableStateOf(0.dp) }
     val startEnabled by viewModel.startEnabled.collectAsStateWithLifecycle()
+    val mode by viewModel.mode.collectAsStateWithLifecycle()
+    val imageFlashEnabled by viewModel.imageFlashEnabled.collectAsStateWithLifecycle()
+    val images by viewModel.images.collectAsStateWithLifecycle()
+    var showImageConfirm by remember { mutableStateOf(false) }
 
     ScreenSurface {
         Scaffold(
@@ -237,7 +255,14 @@ private fun FlashRomScreen(
                         ConnectionDevicesContent(viewModel, scope, hostState)
                     }
                     item {
-                        ChooseRomContent(viewModel)
+                        ModeSelectionContent(viewModel)
+                    }
+                    item {
+                        if (mode == FlashRomViewModel.LineFlashMode.Image) {
+                            ImageFlashContent(viewModel)
+                        } else {
+                            ChooseRomContent(viewModel)
+                        }
                     }
                     item {
                         FlashProgressContent(viewModel)
@@ -245,8 +270,18 @@ private fun FlashRomScreen(
                 }
 
                 Button(
-                    onClick = { commitStartLineFlash() },
-                    enabled = startEnabled,
+                    onClick = {
+                        if (mode == FlashRomViewModel.LineFlashMode.Image) {
+                            showImageConfirm = true
+                        } else {
+                            commitStartLineFlash()
+                        }
+                    },
+                    enabled = if (mode == FlashRomViewModel.LineFlashMode.Image) {
+                        imageFlashEnabled
+                    } else {
+                        startEnabled
+                    },
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -258,7 +293,31 @@ private fun FlashRomScreen(
                             buttonHeight = with(density) { it.height.toDp() }
                         },
                 ) {
-                    Text(text = stringResource(Res.string.text_flash_verify_and_flash))
+                    Text(
+                        text = if (mode == FlashRomViewModel.LineFlashMode.Image) {
+                            stringResource(Res.string.text_flash_image_start)
+                        } else {
+                            stringResource(Res.string.text_flash_verify_and_flash)
+                        },
+                    )
+                }
+
+                if (mode == FlashRomViewModel.LineFlashMode.Image) {
+                    AlertDialog(
+                        show = showImageConfirm,
+                        summary = images.joinToString("\n") { item ->
+                            val fileName = item.path.substringAfterLast('/').substringAfterLast('\\')
+                            "$fileName → ${item.partition}"
+                        },
+                        confirmText = stringResource(Res.string.text_flash_image_start),
+                        summaryScrollable = true,
+                        onDismissRequest = { showImageConfirm = false },
+                        onConfirm = {
+                            showImageConfirm = false
+                            commitStartLineFlash()
+                        },
+                        onCancel = { showImageConfirm = false },
+                    )
                 }
             }
         }
@@ -344,6 +403,30 @@ private fun ConnectionDevicesContent(
                     viewModel.setTargetFastbootDevice(device)
                 },
                 enabled = devices.isNotEmpty() && ui.deviceSelectionEnabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModeSelectionContent(viewModel: FlashRomViewModel) {
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val mode by viewModel.mode.collectAsStateWithLifecycle()
+    val items = listOf(
+        stringResource(Res.string.text_line_flash_mode_package),
+        stringResource(Res.string.text_line_flash_mode_image),
+    )
+    PreferenceGroup(modifier = Modifier.fillMaxWidth()) {
+        Block {
+            OverlayDropdownPreference(
+                title = stringResource(Res.string.text_line_flash_mode),
+                summary = items.getOrNull(mode.ordinal).orEmpty(),
+                items = items,
+                selectedIndex = mode.ordinal,
+                onSelectedIndexChange = { index ->
+                    FlashRomViewModel.LineFlashMode.entries.getOrNull(index)?.let(viewModel::setMode)
+                },
+                enabled = !ui.busy,
             )
         }
     }
@@ -499,6 +582,150 @@ private fun LineFlashScript.displayLabel(): String {
             Res.string.text_flash_script_custom,
             name.removeSuffix(".bat").removeSuffix(".BAT"),
         )
+    }
+}
+
+@Composable
+private fun ImageFlashContent(viewModel: FlashRomViewModel) {
+    val images by viewModel.images.collectAsStateWithLifecycle()
+    val pendingPaths by viewModel.pendingPartitionPaths.collectAsStateWithLifecycle()
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val hostState = LocalSnackBarHostState.current
+    val scope = rememberCoroutineScope()
+    var editingPath by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberFilePickerLauncher { paths ->
+        val dropped = viewModel.admitImages(paths)
+        if (dropped > 0) {
+            scope.launch {
+                hostState.showSnackbar(getString(Res.string.text_flash_image_drop_limit, dropped))
+            }
+        }
+    }
+
+    PreferenceGroup(
+        modifier = Modifier.fillMaxWidth(),
+        title = stringResource(Res.string.text_flash_image_title),
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(
+            onClick = { picker.launch(FilePickerAction.Files, maxSelection = FLASH_IMAGE_PICK_LIMIT) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            enabled = !ui.busy,
+            colors = ButtonDefaults.buttonColorsPrimary(color = MiuixTheme.colorScheme.primaryContainer),
+        ) {
+            Text(stringResource(Res.string.text_flash_image_choose))
+        }
+        if (images.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(modifier = Modifier.fillMaxWidth()) {
+                images.forEach { item ->
+                    ImageFlashRow(
+                        item = item,
+                        enabled = !ui.busy,
+                        onEditPartition = { editingPath = item.path },
+                        onRemove = { viewModel.removeImage(item.path) },
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    val pendingPath = pendingPaths.firstOrNull()
+    if (pendingPath != null) {
+        PartitionInputDialog(
+            path = pendingPath,
+            initialValue = "",
+            onConfirm = { partition -> viewModel.confirmPartition(pendingPath, partition) },
+            onCancel = { viewModel.dismissPartition(pendingPath) },
+        )
+    }
+
+    val editPath = editingPath
+    if (editPath != null) {
+        val current = images.firstOrNull { it.path == editPath }?.partition.orEmpty()
+        PartitionInputDialog(
+            path = editPath,
+            initialValue = current,
+            onConfirm = { partition ->
+                viewModel.updatePartition(editPath, partition)
+                editingPath = null
+            },
+            onCancel = { editingPath = null },
+        )
+    }
+}
+
+@Composable
+private fun ImageFlashRow(
+    item: FlashImageItem,
+    enabled: Boolean,
+    onEditPartition: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val fileName = item.path.substringAfterLast('/').substringAfterLast('\\')
+    BasicComponent(
+        title = fileName,
+        summary = item.partition.ifBlank {
+            stringResource(Res.string.text_flash_image_partition_unset)
+        },
+        onClick = onEditPartition,
+        enabled = enabled,
+        endActions = {
+            IconButton(onClick = onRemove, enabled = enabled) {
+                Icon(
+                    imageVector = MiuixIcons.Close,
+                    contentDescription = null,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun PartitionInputDialog(
+    path: String,
+    initialValue: String,
+    onConfirm: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val fileName = path.substringAfterLast('/').substringAfterLast('\\')
+    var value by remember(path) { mutableStateOf(initialValue) }
+    OverlayDialog(
+        title = stringResource(Res.string.text_flash_image_partition_dialog_title),
+        summary = fileName,
+        show = true,
+        onDismissRequest = onCancel,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            TextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(Res.string.text_flash_image_partition_label),
+                singleLine = true,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = { onConfirm(value) },
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(stringResource(Res.string.text_file_picker_confirm))
+                }
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = onCancel,
+                ) {
+                    Text(stringResource(Res.string.text_dialog_cancel))
+                }
+            }
+        }
     }
 }
 

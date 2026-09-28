@@ -12,6 +12,9 @@ import io.github.lumkit.tweak.MainActivity
 import io.github.lumkit.tweak.application
 import io.github.lumkit.tweak.common.ConstCommon
 import io.github.lumkit.tweak.common.base.BaseService
+import io.github.lumkit.tweak.common.crash.recordFeatureFailure
+import io.github.lumkit.tweak.common.feature.FastbootDevice
+import io.github.lumkit.tweak.common.feature.FastbootManager
 import io.github.lumkit.tweak.common.feature.LineFlashArchiveHelper
 import io.github.lumkit.tweak.common.feature.LineFlashBehavior
 import io.github.lumkit.tweak.common.feature.LineFlashResult
@@ -31,6 +34,8 @@ import io.github.lumkit.tweak.model.NavigationIntent
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.shared.R
 import io.github.lumkit.tweak.ui.screen.flashRom.FlashRomViewModel
+import io.github.lumkit.tweak.ui.screen.flashRom.imageFlashFailureMessage
+import io.github.lumkit.tweak.ui.screen.flashRom.imageFlashTargets
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -83,6 +88,7 @@ class LineFlashService : BaseService() {
         logE(throwable.stackTraceToString(), throwable, TAG)
         runCatching {
             val message = humanizeFlashError(throwable)
+            recordFeatureFailure(message)
             FlashRomViewModel.markError(
                 message = message,
                 suggestRebootFastboot = throwable.suggestsRebootFastboot(),
@@ -125,9 +131,11 @@ class LineFlashService : BaseService() {
     private fun startPipeline() {
         if (pipelineJob?.isActive == true) return
         val vm = FlashRomViewModel
+        val imageMode = vm.mode.value == FlashRomViewModel.LineFlashMode.Image
         // 在真正解压/刷写前先锁定按钮，避免中间态仍可点击
+        // 镜像模式不走线刷包的 ROM/脚本状态机，跳过 tryBeginPipeline 的包模式门禁
         val phaseBeforeLock = vm.uiState.value.phase
-        if (!vm.tryBeginPipeline()) return
+        if (!imageMode && !vm.tryBeginPipeline()) return
         val startFlash = phaseBeforeLock == FlashRomViewModel.Phase.Ready ||
             phaseBeforeLock == FlashRomViewModel.Phase.Success
         pipelineJob = serviceScope.launch {
@@ -135,6 +143,12 @@ class LineFlashService : BaseService() {
             val romPath = vm.uiState.value.romPath
             try {
                 require(device != null) { "未选择 Fastboot 设备" }
+
+                if (vm.mode.value == FlashRomViewModel.LineFlashMode.Image) {
+                    runImageFlash(device.fastbootDevice)
+                    return@launch
+                }
+
                 require(romPath.isNotBlank()) { "未选择 ROM 路径" }
 
                 if (startFlash) {
@@ -150,11 +164,13 @@ class LineFlashService : BaseService() {
                     space.requiredBytes.formatMemorySize(" "),
                     space.freeBytes.formatMemorySize(" "),
                 )
+                recordFeatureFailure(message)
                 vm.markError(message)
                 notifyMessage(message)
             } catch (throwable: Throwable) {
                 logE(throwable.stackTraceToString(), throwable, TAG)
                 val message = humanizeFlashError(throwable)
+                recordFeatureFailure(message)
                 vm.markError(
                     message = message,
                     suggestRebootFastboot = throwable.suggestsRebootFastboot(),
@@ -165,6 +181,40 @@ class LineFlashService : BaseService() {
                 stopSelf()
             }
         }
+    }
+
+    private suspend fun runImageFlash(device: FastbootDevice) {
+        val vm = FlashRomViewModel
+        val targets = imageFlashTargets(vm.images.value)
+        vm.replaceImageTasks(targets)
+        vm.markFlashing()
+        for ((index, item) in targets.withIndex()) {
+            try {
+                FastbootManager.flash(
+                    device = device,
+                    partition = item.partition,
+                    imagePath = item.path,
+                    onProgress = { sent, total ->
+                        val percent = if (total <= 0L) 0 else ((sent * 100) / total).toInt()
+                        vm.onImageProgress(index, percent.coerceIn(0, 100))
+                    },
+                )
+                vm.onImageProgress(index, 100)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                val message = imageFlashFailureMessage(
+                    partition = item.partition,
+                    path = item.path,
+                    fastbootMessage = throwable.message ?: throwable.toString(),
+                )
+                recordFeatureFailure(message)
+                vm.markError(message = message, failedStepIndex = index + 1)
+                notifyMessage(message)
+                return
+            }
+        }
+        vm.markSuccess()
     }
 
     private suspend fun runValidateThenReady(romPath: String) {
@@ -273,6 +323,7 @@ class LineFlashService : BaseService() {
             }
 
             is LineFlashResult.Failure -> {
+                recordFeatureFailure(result.message)
                 vm.markError(
                     message = result.message,
                     failedStepIndex = result.failedStepIndex,
