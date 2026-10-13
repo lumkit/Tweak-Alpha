@@ -669,6 +669,46 @@ object TweakDataStore {
         }
     }
 
+    private val keepPartitionKey = booleanPreferencesKey("keep_partition")
+    private val keepPartitionListKey = stringPreferencesKey("keep_partition_list")
+    private val keepPartitionAppliedListKey = stringPreferencesKey("keep_partition_applied_list")
+
+    fun keepPartitionFlow(): Flow<Boolean> = preferences.data.map {
+        it[keepPartitionKey] ?: false
+    }
+
+    suspend fun setKeepPartition(enabled: Boolean) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[keepPartitionKey] = enabled
+            }
+        }
+    }
+
+    fun keepPartitionListFlow(): Flow<List<String>> = preferences.data.map {
+        decodeNameList(it[keepPartitionListKey])
+    }
+
+    suspend fun setKeepPartitionList(names: List<String>) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[keepPartitionListKey] = encodeNameList(names)
+            }
+        }
+    }
+
+    fun keepPartitionAppliedListFlow(): Flow<List<String>> = preferences.data.map {
+        decodeNameList(it[keepPartitionAppliedListKey])
+    }
+
+    suspend fun setKeepPartitionAppliedList(names: List<String>) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[keepPartitionAppliedListKey] = encodeNameList(names)
+            }
+        }
+    }
+
     private val lineFlashModeKey = intPreferencesKey("line_flash_mode")
 
     fun lineFlashModeOrdinalFlow(): Flow<Int> = preferences.data.map {
@@ -710,6 +750,18 @@ fun isInfoPageSectionVisible(sectionKey: String, enabledCards: Set<String>): Boo
         "more" -> "battery" in enabledCards || "storage" in enabledCards
         else -> sectionKey in enabledCards
     }
+}
+
+private fun decodeNameList(raw: String?): List<String> {
+    if (raw.isNullOrBlank()) return emptyList()
+    return raw.split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+}
+
+private fun encodeNameList(names: List<String>): String {
+    return names.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(",")
 }
 
 fun normalizeInfoPageItemOrder(raw: String?): List<String> {

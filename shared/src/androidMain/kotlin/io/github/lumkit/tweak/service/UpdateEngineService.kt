@@ -21,24 +21,34 @@ import io.github.lumkit.tweak.common.feature.UpdateEngineNotificationGate
 import io.github.lumkit.tweak.common.feature.UpdateStatus
 import io.github.lumkit.tweak.common.feature.asMsg
 import io.github.lumkit.tweak.common.feature.asMsgText
+import io.github.lumkit.tweak.common.feature.installPartitionsToInactiveSlot
 import io.github.lumkit.tweak.common.utils.Files
+import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.documentFile
 import io.github.lumkit.tweak.common.utils.getOrNull
 import io.github.lumkit.tweak.common.utils.logD
 import io.github.lumkit.tweak.common.utils.logE
-import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.model.NavigationIntent
 import io.github.lumkit.tweak.model.RuntimeMode
+import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.shared.R
 import io.github.lumkit.tweak.ui.screen.updateSys.UpdateEngineViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import tweak_alpha.shared.generated.resources.Res
+import tweak_alpha.shared.generated.resources.text_keep_partition_list_summary
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.getString as composeString
 
 class UpdateEngineService: BaseService() {
 
@@ -108,6 +118,12 @@ class UpdateEngineService: BaseService() {
     @Volatile
     private var isDataSyncForeground = false
 
+    private val keepMutex = Mutex()
+    private var keepCycleOpen = false
+    private var clearAppliedJob: Deferred<Unit>? = null
+    private var keepSignature: String? = null
+    private var keepSummary: String? = null
+
     private val updateListener: UpdateEngineClient.OnReadLineListener = { line ->
         logD("line=$line", TAG)
         val event = UpdateEngineEvent.parse(line)
@@ -135,21 +151,36 @@ class UpdateEngineService: BaseService() {
                 val indeterminate = status.progress <= 0f || status.progress >= 1f
 
                 val msg: String = status.asMsg()
-                if (status is UpdateStatus.UpdatedNeedReboot || status is UpdateStatus.Idle) {
-                    notifyMessage(
-                        title = getString(R.string.text_update_rom_title),
-                        text = msg,
-                        id = 2,
-                    )
-                } else {
-                    notifyProgress(
-                        title = getString(R.string.text_update_rom_updating),
-                        text = msg,
-                        progress = percent,
-                        indeterminate = indeterminate,
-                        autoCancel = false,
-                        id = 2,
-                    )
+                when (status) {
+                    is UpdateStatus.UpdatedNeedReboot -> {
+                        keepCycleOpen = false
+                        updateScope.launch {
+                            val text = resolveKeepSummary() ?: msg
+                            notifyMessage(
+                                title = getString(R.string.text_update_rom_title),
+                                text = text,
+                                id = 2,
+                            )
+                        }
+                    }
+                    is UpdateStatus.Idle -> {
+                        notifyMessage(
+                            title = getString(R.string.text_update_rom_title),
+                            text = msg,
+                            id = 2,
+                        )
+                    }
+                    else -> {
+                        noteKeepCycleStarted(status)
+                        notifyProgress(
+                            title = getString(R.string.text_update_rom_updating),
+                            text = msg,
+                            progress = percent,
+                            indeterminate = indeterminate,
+                            autoCancel = false,
+                            id = 2,
+                        )
+                    }
                 }
             }
             null -> Unit
@@ -350,6 +381,57 @@ class UpdateEngineService: BaseService() {
         notificationManager.cancel(NOTIFICATION_ID + 1)
         notificationManager.cancel(NOTIFICATION_ID + 2)
         super.onDestroy()
+    }
+
+    private fun noteKeepCycleStarted(status: UpdateStatus) {
+        val inProgress = status is UpdateStatus.CheckingForUpdate ||
+            status is UpdateStatus.UpdateAvailable ||
+            status is UpdateStatus.Downloading ||
+            status is UpdateStatus.Verifying ||
+            status is UpdateStatus.Finalizing
+        if (!inProgress || keepCycleOpen) return
+        keepCycleOpen = true
+        keepSignature = null
+        keepSummary = null
+        clearAppliedJob = updateScope.async {
+            TweakDataStore.setKeepPartitionAppliedList(emptyList())
+        }
+    }
+
+    /**
+     * 更新已经写入未使用槽后，把勾选的分区从当前槽盖回去。
+     * 未开启保留，或分区列表为空时返回 null，调用方继续用原来的完成文案。
+     */
+    private suspend fun resolveKeepSummary(): String? {
+        clearAppliedJob?.await()
+        return keepMutex.withLock {
+            val enabled = TweakDataStore.keepPartitionFlow().firstOrNull() == true
+            val parts = TweakDataStore.keepPartitionListFlow().firstOrNull().orEmpty()
+            if (!enabled || parts.isEmpty()) return@withLock null
+            val signature = parts.joinToString(",")
+            if (keepSignature == signature) return@withLock keepSummary
+            val applied = TweakDataStore.keepPartitionAppliedListFlow().firstOrNull().orEmpty()
+            if (applied != parts) {
+                val copied = runCatching {
+                    installPartitionsToInactiveSlot(parts)
+                }.getOrDefault(false)
+                if (!copied) {
+                    logE("keep partition copy failed: $parts", null, TAG)
+                    keepSignature = signature
+                    keepSummary = null
+                    return@withLock null
+                }
+                TweakDataStore.setKeepPartitionAppliedList(parts)
+            }
+            val summary = composeString(
+                Res.string.text_keep_partition_list_summary,
+                parts.take(3).joinToString("、"),
+                parts.size,
+            )
+            keepSignature = signature
+            keepSummary = summary
+            summary
+        }
     }
 
     /**

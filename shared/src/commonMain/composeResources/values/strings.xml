@@ -131,6 +131,12 @@
     <string name="text_update_resume">继续更新</string>
     <string name="text_update_merge">合并更新</string>
     <string name="text_update_reset">重置更新</string>
+    <string name="text_keep_partition_title">保留分区（VAB更新后）</string>
+    <string name="text_keep_partition_summary">VAB更新成功后将在重启后强制切换到另一个槽位！注意只能在VAB更新完成后的重启系统前使用！</string>
+    <string name="text_keep_partition_list">配置分区列表</string>
+    <string name="text_keep_partition_list_empty">未配置分区</string>
+    <string name="text_keep_partition_list_summary">下次重启将保留%1$s等%2$d个分区</string>
+    <string name="text_keep_partition_dialog_empty">未找到可保留的分区</string>
     <string name="text_fps_recording">帧率记录</string>
     <string name="text_fps_recording_description">记录App运行时设备的各种状态</string>
     <string name="text_feature_performance">设备性能</string>
