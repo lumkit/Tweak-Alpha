@@ -139,13 +139,13 @@ class OpenSourceViewModel : BaseViewModel() {
             LicenseBean(
                 title = "SweetEditor Compose",
                 author = "lumkit",
-                tip = "Compose Multiplatform code editor backed by the SweetEditor C++ core. AGPL-3.0. Version 0.1.5",
+                tip = "Compose Multiplatform code editor backed by the SweetEditor C++ core. AGPL-3.0. Version 0.1.7",
                 url = "https://github.com/lumkit/SweetEditorCompose",
             ),
             LicenseBean(
                 title = "SweetLine Compose",
                 author = "lumkit",
-                tip = "Compose Multiplatform SweetLine highlight bindings for SweetEditor. AGPL-3.0. Version 0.1.5",
+                tip = "Compose Multiplatform SweetLine highlight bindings for SweetEditor. AGPL-3.0. Version 0.1.7",
                 url = "https://github.com/lumkit/SweetEditorCompose",
             ),
         ).filter {

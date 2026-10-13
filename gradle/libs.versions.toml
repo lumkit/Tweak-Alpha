@@ -24,7 +24,7 @@ room = "2.8.5"
 sqlite = "2.7.1"
 ksp = "2.3.9"
 reorderable = "3.1.0"
-sweeteditor-compose = "0.1.5"
+sweeteditor-compose = "0.1.7"
 
 [libraries]
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
