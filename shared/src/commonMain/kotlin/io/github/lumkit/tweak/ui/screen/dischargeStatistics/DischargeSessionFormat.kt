@@ -43,5 +43,8 @@ fun formatDischargeSessionSummaryLine(
 fun formatDischargeAppUsedLine(usedMah: Float, avgTemp: Float): String =
     "%.2f mAh / %.1f℃".format(usedMah, avgTemp)
 
+fun formatDischargeAppEnergyWh(energyUw: Long): String =
+    formatDischargeEnergyWh(energyUw)
+
 fun formatDischargeAppMaxTemp(maxTemp: Float): String =
     "MAX %.1f℃".format(maxTemp)

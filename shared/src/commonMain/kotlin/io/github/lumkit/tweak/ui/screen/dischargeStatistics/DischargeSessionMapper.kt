@@ -243,6 +243,8 @@ internal object DischargeSessionMapper {
             var tempSum: Double = 0.0,
             var tempCount: Int = 0,
             var maxTemp: Float = Float.NEGATIVE_INFINITY,
+            var voltageSumMv: Double = 0.0,
+            var voltageCount: Int = 0,
         )
         val usageByPackage = linkedMapOf<String, UsageAcc>()
         for (usage in usages) {
@@ -261,6 +263,11 @@ internal object DischargeSessionMapper {
                     acc.tempCount += 1
                     if (temp > acc.maxTemp) acc.maxTemp = temp
                 }
+                val voltageMv = sample.voltageMv
+                if (voltageMv != null && voltageMv > 0) {
+                    acc.voltageSumMv += voltageMv.toDouble()
+                    acc.voltageCount += 1
+                }
             }
         }
         // 同包多段累加后仍不得超过会话时长
@@ -273,13 +280,20 @@ internal object DischargeSessionMapper {
                 val packageName = row.packageName?.takeIf { it.isNotBlank() } ?: "uid:${row.uid}"
                 val usageAcc = row.packageName?.let { usageByPackage[it] }
                 val app = AppsHelper.apps.value.find { it.packageName == packageName }
+                val usedMah = row.deltaMah.toFloat()
+                val avgVoltageMv = if (usageAcc != null && usageAcc.voltageCount > 0) {
+                    usageAcc.voltageSumMv / usageAcc.voltageCount
+                } else {
+                    0.0
+                }
                 DischargeStatisticsViewModel.AppUsageRow(
                     packageName = packageName,
                     appName = app?.appName?.takeIf { it.isNotBlank() }
                         ?: if (row.packageName.isNullOrBlank()) "UID ${row.uid}" else packageName,
                     iconPath = app?.iconPath?.takeIf { it.isNotBlank() }
                         ?: AppsHelper.getIconPath(packageName).takeIf { it.isNotBlank() },
-                    usedMah = row.deltaMah.toFloat(),
+                    usedMah = usedMah,
+                    energyUw = energyUwFromMah(usedMah.toDouble(), avgVoltageMv),
                     avgTemp = if (usageAcc != null && usageAcc.tempCount > 0) {
                         (usageAcc.tempSum / usageAcc.tempCount).toFloat()
                     } else {
@@ -310,6 +324,9 @@ internal object DischargeSessionMapper {
         data class Acc(
             var durationMs: Long = 0L,
             var usedMah: Double = 0.0,
+            var energyUw: Double = 0.0,
+            var voltageSumMv: Double = 0.0,
+            var voltageCount: Int = 0,
             var tempSum: Double = 0.0,
             var tempCount: Int = 0,
             var maxTemp: Float = Float.NEGATIVE_INFINITY,
@@ -343,9 +360,18 @@ internal object DischargeSessionMapper {
                 val to = sample
                 if (from.timestamp < to.timestamp) {
                     val currentMa = from.currentMa
+                    val voltageMv = from.voltageMv
                     if (currentMa != null) {
                         val hours = (to.timestamp - from.timestamp) / 3_600_000.0
-                        acc.usedMah += abs(currentMa.toDouble()) * hours
+                        val milliampHours = abs(currentMa.toDouble()) * hours
+                        acc.usedMah += milliampHours
+                        if (voltageMv != null && voltageMv > 0) {
+                            acc.energyUw += milliampHours * voltageMv
+                        }
+                    }
+                    if (voltageMv != null && voltageMv > 0) {
+                        acc.voltageSumMv += voltageMv.toDouble()
+                        acc.voltageCount += 1
                     }
                 }
                 previous = sample
@@ -360,7 +386,14 @@ internal object DischargeSessionMapper {
         }
         return byPackage.map { (packageName, acc) ->
             val app = AppsHelper.apps.value.find { it.packageName == packageName }
-            val usedMah = mahByPackage[packageName]?.toFloat() ?: acc.usedMah.toFloat()
+            val uidMah = mahByPackage[packageName]
+            val usedMah = uidMah?.toFloat() ?: acc.usedMah.toFloat()
+            val avgVoltageMv = if (acc.voltageCount > 0) acc.voltageSumMv / acc.voltageCount else 0.0
+            val energyUw = if (uidMah != null) {
+                energyUwFromMah(uidMah, avgVoltageMv)
+            } else {
+                acc.energyUw.toLong()
+            }
             val iconPath = app?.iconPath?.takeIf { it.isNotBlank() }
                 ?: runCatching { AppsHelper.getIconPath(packageName) }.getOrNull()?.takeIf { it.isNotBlank() }
             DischargeStatisticsViewModel.AppUsageRow(
@@ -368,6 +401,7 @@ internal object DischargeSessionMapper {
                 appName = app?.appName?.takeIf { it.isNotBlank() } ?: packageName,
                 iconPath = iconPath,
                 usedMah = usedMah,
+                energyUw = energyUw,
                 avgTemp = if (acc.tempCount > 0) (acc.tempSum / acc.tempCount).toFloat() else 0f,
                 maxTemp = if (acc.maxTemp.isFinite()) acc.maxTemp else 0f,
                 durationMs = acc.durationMs,
@@ -420,6 +454,12 @@ internal object DischargeSessionMapper {
             previous = sample
         }
         return previous?.level?.toFloat() ?: samples.first().level.toFloat()
+    }
+
+    /** mAh × mV = µWh，与会话能量 `energyUw` 同一单位。 */
+    private fun energyUwFromMah(usedMah: Double, voltageMv: Double): Long {
+        if (usedMah <= 0.0 || voltageMv <= 0.0) return 0L
+        return (usedMah * voltageMv).toLong()
     }
 
     private fun packageAt(timestamp: Long, sortedUsages: List<BatteryAppUsageEntity>): String? {

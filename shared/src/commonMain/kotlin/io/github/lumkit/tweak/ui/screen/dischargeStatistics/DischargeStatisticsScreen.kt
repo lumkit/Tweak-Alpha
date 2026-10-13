@@ -122,6 +122,7 @@ import tweak_alpha.shared.generated.resources.text_discharge_scenes
 import tweak_alpha.shared.generated.resources.text_discharge_scenes_help
 import tweak_alpha.shared.generated.resources.text_discharge_sort_duration
 import tweak_alpha.shared.generated.resources.text_discharge_sort_used_mah
+import tweak_alpha.shared.generated.resources.text_discharge_sort_used_wh
 import tweak_alpha.shared.generated.resources.text_discharge_statistics
 import tweak_alpha.shared.generated.resources.text_discharge_statistics_description
 import tweak_alpha.shared.generated.resources.text_discharge_status_not_charging
@@ -477,9 +478,11 @@ private fun DischargeScenesCard(
     var sortPopupVisible by remember { mutableStateOf(false) }
     val sortDuration = stringResource(Res.string.text_discharge_sort_duration)
     val sortUsedMah = stringResource(Res.string.text_discharge_sort_used_mah)
+    val sortUsedWh = stringResource(Res.string.text_discharge_sort_used_wh)
     val sortLabel = when (sortMode) {
         DischargeStatisticsViewModel.AppSortMode.Duration -> sortDuration
         DischargeStatisticsViewModel.AppSortMode.UsedMah -> sortUsedMah
+        DischargeStatisticsViewModel.AppSortMode.UsedWh -> sortUsedWh
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -523,6 +526,7 @@ private fun DischargeScenesCard(
                             text = when (entry) {
                                 DischargeStatisticsViewModel.AppSortMode.Duration -> sortDuration
                                 DischargeStatisticsViewModel.AppSortMode.UsedMah -> sortUsedMah
+                                DischargeStatisticsViewModel.AppSortMode.UsedWh -> sortUsedWh
                             },
                             optionSize = DischargeStatisticsViewModel.AppSortMode.entries.size,
                             isSelected = sortMode == entry,
@@ -564,7 +568,7 @@ private fun DischargeScenesCard(
                     if (index > 0) {
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     }
-                    DischargeAppUsageItem(row)
+                    DischargeAppUsageItem(row, sortMode)
                 }
             }
         }
@@ -572,7 +576,10 @@ private fun DischargeScenesCard(
 }
 
 @Composable
-private fun DischargeAppUsageItem(row: DischargeStatisticsViewModel.AppUsageRow) {
+private fun DischargeAppUsageItem(
+    row: DischargeStatisticsViewModel.AppUsageRow,
+    sortMode: DischargeStatisticsViewModel.AppSortMode,
+) {
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
         startAction = {
@@ -591,7 +598,14 @@ private fun DischargeAppUsageItem(row: DischargeStatisticsViewModel.AppUsageRow)
         },
         endActions = {
             Text(
-                text = formatDischargeSessionDuration(0L, row.durationMs),
+                text = when (sortMode) {
+                    DischargeStatisticsViewModel.AppSortMode.Duration ->
+                        formatDischargeSessionDuration(0L, row.durationMs)
+                    DischargeStatisticsViewModel.AppSortMode.UsedMah ->
+                        formatDischargeUsedMah(row.usedMah)
+                    DischargeStatisticsViewModel.AppSortMode.UsedWh ->
+                        formatDischargeAppEnergyWh(row.energyUw)
+                },
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.45f),
             )

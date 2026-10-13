@@ -51,6 +51,7 @@ class DischargeStatisticsViewModel : BaseViewModel() {
     enum class AppSortMode {
         Duration,
         UsedMah,
+        UsedWh,
     }
 
     enum class AppPowerListStatus {
@@ -81,6 +82,7 @@ class DischargeStatisticsViewModel : BaseViewModel() {
         val appName: String,
         val iconPath: String?,
         val usedMah: Float,
+        val energyUw: Long,
         val avgTemp: Float,
         val maxTemp: Float,
         val durationMs: Long,
@@ -370,6 +372,7 @@ class DischargeStatisticsViewModel : BaseViewModel() {
         return when (mode) {
             AppSortMode.Duration -> rows.sortedByDescending { it.durationMs }
             AppSortMode.UsedMah -> rows.sortedByDescending { it.usedMah }
+            AppSortMode.UsedWh -> rows.sortedByDescending { it.energyUw }
         }
     }
 
