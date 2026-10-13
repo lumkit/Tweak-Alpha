@@ -14,6 +14,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -28,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import io.github.lumkit.tweak.common.database.battery.BatteryLogSyncSignals
 import io.github.lumkit.tweak.common.utils.ripple
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.CrashSession
@@ -51,7 +53,10 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import tweak_alpha.shared.generated.resources.Res
+import tweak_alpha.shared.generated.resources.text_battery_log_sync_done
 import kotlin.math.roundToInt
 
 @Composable
@@ -62,6 +67,12 @@ fun App() {
 
         GlobalCompositionProvider {
             val snackbarHostState = LocalSnackBarHostState.current
+            val batteryLogSynced = stringResource(Res.string.text_battery_log_sync_done)
+            LaunchedEffect(batteryLogSynced) {
+                BatteryLogSyncSignals.completed.collect {
+                    snackbarHostState.showSnackbar(batteryLogSynced)
+                }
+            }
 
             Surface(
                 modifier = Modifier.fillMaxSize(),

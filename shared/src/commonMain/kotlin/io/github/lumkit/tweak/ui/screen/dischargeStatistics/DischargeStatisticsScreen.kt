@@ -64,6 +64,7 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.formatPower
 import io.github.lumkit.tweak.common.utils.formatVoltage
+import io.github.lumkit.tweak.common.database.battery.BatteryLogSyncSignals
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -71,6 +72,7 @@ import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
 import io.github.lumkit.tweak.ui.screen.feature.model.Capability
 import io.github.lumkit.tweak.ui.screen.feature.model.Feature
 import io.github.lumkit.tweak.ui.screen.feature.model.FeatureState
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -106,6 +108,7 @@ import tweak_alpha.shared.generated.resources.ic_discharge
 import tweak_alpha.shared.generated.resources.ic_history
 import tweak_alpha.shared.generated.resources.ic_process_linux
 import tweak_alpha.shared.generated.resources.text_battery_level
+import tweak_alpha.shared.generated.resources.text_battery_log_sync_loading
 import tweak_alpha.shared.generated.resources.text_charge_history_native_daemon_required
 import tweak_alpha.shared.generated.resources.text_charge_history_open_native_daemon
 import tweak_alpha.shared.generated.resources.text_dialog_confirm
@@ -167,6 +170,17 @@ fun DischargeStatisticsScreen(
     val backdrop = rememberLayerBackdropColor()
     val nativeDaemonPrompt by viewModel.nativeDaemonPrompt.collectAsStateWithLifecycle()
     var nativeDaemonEnabling by remember { mutableStateOf(false) }
+    val batteryLogSyncing by BatteryLogSyncSignals.syncing.collectAsStateWithLifecycle()
+    var batteryLogSyncVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(batteryLogSyncing) {
+        if (!batteryLogSyncing) {
+            batteryLogSyncVisible = false
+        } else {
+            delay(BatteryLogSyncSignals.noticeMinDuration)
+            batteryLogSyncVisible = true
+        }
+    }
+    val pageBusy = nativeDaemonEnabling || batteryLogSyncVisible
     var processHelpVisible by remember { mutableStateOf(false) }
     var scenesHelpVisible by remember { mutableStateOf(false) }
 
@@ -230,14 +244,14 @@ fun DischargeStatisticsScreen(
     )
 
     WindowDialog(
-        show = nativeDaemonEnabling,
+        show = pageBusy,
         enableWindowDim = true,
         onDismissRequest = null,
     ) {
         val blockBackState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
         NavigationBackHandler(
             state = blockBackState,
-            isBackEnabled = nativeDaemonEnabling,
+            isBackEnabled = pageBusy,
             onBackCompleted = { },
         )
         Column(
@@ -246,7 +260,13 @@ fun DischargeStatisticsScreen(
         ) {
             InfiniteProgressIndicator()
             Text(
-                text = stringResource(Res.string.text_native_daemon_loading),
+                text = stringResource(
+                    if (nativeDaemonEnabling) {
+                        Res.string.text_native_daemon_loading
+                    } else {
+                        Res.string.text_battery_log_sync_loading
+                    },
+                ),
                 style = MiuixTheme.textStyles.main,
             )
         }

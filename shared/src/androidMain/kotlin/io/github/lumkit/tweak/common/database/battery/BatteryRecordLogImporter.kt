@@ -76,33 +76,36 @@ object BatteryRecordLogImporter {
         stateFile().writeText(json.encodeToString(state))
     }
 
-    suspend fun syncOnStartup() = withContext(Dispatchers.IO) {
+    suspend fun syncOnStartup(): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock { importLogsIncremental(budgetLimit = MAX_BYTES_PER_SYNC) }
     }
 
     /**
      * 页面进场轻量同步：只导入当前活跃会话相关日志，避免全目录重扫堵死实时 append。
      */
-    suspend fun syncActiveSessionLogs() = withContext(Dispatchers.IO) {
+    suspend fun syncActiveSessionLogs(): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
             val paths = DaemonPaths.resolve()
             ensureLogsDir(paths)
             val targets = resolveActiveSessionLogTargets(paths)
-            if (targets.isEmpty()) return@withLock
+            if (targets.isEmpty()) return@withLock false
             val mutableOffsets = loadState().offsets.toMutableMap()
+            var imported = false
             for (path in targets) {
-                importPathInto(
+                val consumed = importPathInto(
                     path = path,
                     mutableOffsets = mutableOffsets,
                     budget = MAX_BYTES_PER_SYNC,
                     forceHeader = false,
                 )
+                if (consumed.samples > 0) imported = true
             }
             saveState(ImportState(mutableOffsets))
             logD(
-                "active sync files=${targets.size} first=${targets.firstOrNull()}",
+                "active sync files=${targets.size} imported=$imported first=${targets.firstOrNull()}",
                 TAG,
             )
+            imported
         }
     }
 
@@ -251,7 +254,7 @@ object BatteryRecordLogImporter {
     /** @deprecated 使用 [syncOnStartup] */
     suspend fun syncIncremental() = syncOnStartup()
 
-    private suspend fun importLogsIncremental(budgetLimit: Long) {
+    private suspend fun importLogsIncremental(budgetLimit: Long): Boolean {
         val mark = TimeSource.Monotonic.markNow()
         val paths = DaemonPaths.resolve()
         ensureLogsDir(paths)
@@ -260,7 +263,7 @@ object BatteryRecordLogImporter {
         )
         if (files.isEmpty()) {
             logD("no battery log files under ${paths.batteryLogsDir}", TAG)
-            return
+            return false
         }
 
         val state = loadState()
@@ -285,11 +288,13 @@ object BatteryRecordLogImporter {
         }
 
         // uidpow：仅当文件相对上次 offset 有增长（或从未导入）时再解析，避免进页扫全历史
+        var uidpowTouched = false
         for (path in files.filter { isUidpowPath(it) }) {
             val fileLen = fileLength(path) ?: continue
             val prev = mutableOffsets[path] ?: -1L
             if (prev >= 0L && fileLen <= prev) continue
-            importUidpow(path, fileLen, mutableOffsets)
+            val consumed = importUidpow(path, fileLen, mutableOffsets)
+            if (consumed.samples > 0) uidpowTouched = true
         }
 
         saveState(ImportState(mutableOffsets))
@@ -298,6 +303,7 @@ object BatteryRecordLogImporter {
                 "elapsedMs=${mark.elapsedNow().inWholeMilliseconds} budgetLeft=$budget",
             TAG,
         )
+        return totalImportedSamples > 0 || uidpowTouched
     }
 
     private suspend fun importSingleFile(path: String, forceHeader: Boolean) {
@@ -331,6 +337,7 @@ object BatteryRecordLogImporter {
         }
 
         if (isUidpowPath(path) || (startOffset == 0L && looksLikeUidpow(path))) {
+            if (!forceHeader && startOffset >= fileLen) return Consumed(0, 0)
             return importUidpow(path, fileLen, mutableOffsets)
         }
 
@@ -733,7 +740,7 @@ object BatteryRecordLogImporter {
         repository.replaceUidPowers(session.id, rows)
         logD("uidpow imported session=${session.id} uids=${rows.size}", TAG)
         mutableOffsets[path] = fileLen
-        return Consumed(fileLen, 0)
+        return Consumed(fileLen, rows.size)
     }
 
     private fun isTwb2(bytes: ByteArray): Boolean =

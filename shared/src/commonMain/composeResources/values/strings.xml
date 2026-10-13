@@ -88,6 +88,8 @@
     <string name="text_native_daemon">后台采集进程</string>
     <string name="text_native_daemon_description">用于采集设备数据以实现可视化图表</string>
     <string name="text_native_daemon_loading">正在切换采集进程...</string>
+    <string name="text_battery_log_sync_loading">正在同步电池采集数据...</string>
+    <string name="text_battery_log_sync_done">电池采集数据已同步</string>
     <string name="text_runtime_mode_loading">正在切换运行模式...</string>
     <string name="text_auto_listen_system_update">自动监听系统更新服务</string>
     <string name="text_auto_listen_system_update_description">开启后自动推送系统更新状态通知</string>
