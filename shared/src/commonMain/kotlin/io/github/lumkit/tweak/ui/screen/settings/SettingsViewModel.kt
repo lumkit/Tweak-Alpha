@@ -130,6 +130,14 @@ class SettingsViewModel : BaseViewModel() {
             initialValue = TweakDataStore.DEFAULT_APK_EXPORT_DIR,
         )
 
+    val partitionBackupDir = TweakDataStore.partitionBackupDirFlow()
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = TweakDataStore.DEFAULT_PARTITION_BACKUP_DIR,
+        )
+
     val enableFloatNavigationBar = TweakDataStore.enableFloatNavigationBarFlow()
         .distinctUntilChanged()
         .stateIn(
@@ -292,6 +300,12 @@ class SettingsViewModel : BaseViewModel() {
     fun setApkExportDir(path: String) {
         viewModelScope.launch {
             TweakDataStore.setApkExportDir(path)
+        }
+    }
+
+    fun setPartitionBackupDir(path: String) {
+        viewModelScope.launch {
+            TweakDataStore.setPartitionBackupDir(path)
         }
     }
 

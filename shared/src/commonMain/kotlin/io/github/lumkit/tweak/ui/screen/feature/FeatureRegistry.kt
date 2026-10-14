@@ -8,6 +8,7 @@ import io.github.lumkit.tweak.ui.screen.chargeStatistics.ChargeStatisticsProvide
 import io.github.lumkit.tweak.ui.screen.dischargeStatistics.DischargeStatisticsProvider
 import io.github.lumkit.tweak.ui.screen.feature.model.FeatureCategory
 import io.github.lumkit.tweak.ui.screen.flashRom.FlashRomProvider
+import io.github.lumkit.tweak.ui.screen.partition.PartitionManagerProvider
 import io.github.lumkit.tweak.ui.screen.fpsRecord.FpsRecordingProvider
 import io.github.lumkit.tweak.ui.screen.processManager.ProcessManagerProvider
 import io.github.lumkit.tweak.ui.screen.updateSys.UpdateSystemProvider
@@ -74,6 +75,7 @@ object FeatureRegistry {
                 features = setOf(
                     FlashRomProvider,
                     AdvanceFeaturesProvider,
+                    PartitionManagerProvider,
                 )
             ),
         )

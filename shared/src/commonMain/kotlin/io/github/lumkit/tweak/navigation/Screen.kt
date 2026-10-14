@@ -59,6 +59,9 @@ sealed class Screen: NavKey {
     @Serializable
     data object AdvanceFeatures: Screen()
 
+    @Serializable
+    data object PartitionManager : Screen()
+
     /**
      * 文件选择器。
      *

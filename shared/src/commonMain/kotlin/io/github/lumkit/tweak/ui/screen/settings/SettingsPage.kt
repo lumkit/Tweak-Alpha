@@ -100,6 +100,8 @@ import tweak_alpha.shared.generated.resources.ic_logo_qq
 import tweak_alpha.shared.generated.resources.text_about
 import tweak_alpha.shared.generated.resources.text_apk_export_dir
 import tweak_alpha.shared.generated.resources.text_apk_export_dir_description
+import tweak_alpha.shared.generated.resources.text_partition_backup_dir
+import tweak_alpha.shared.generated.resources.text_partition_backup_dir_description
 import tweak_alpha.shared.generated.resources.text_app_version
 import tweak_alpha.shared.generated.resources.text_auto_listen_system_update
 import tweak_alpha.shared.generated.resources.text_auto_listen_system_update_description
@@ -763,6 +765,24 @@ private fun FrameworkContent(viewModel: SettingsViewModel) {
                 title = stringResource(Res.string.text_apk_export_dir),
                 summary = exportDir.ifBlank {
                     stringResource(Res.string.text_apk_export_dir_description)
+                },
+                onClick = {
+                    folderPicker.launch(FilePickerAction.Folder)
+                },
+            )
+        }
+
+        Block {
+            val backupDir by viewModel.partitionBackupDir.collectAsStateWithLifecycle()
+            val folderPicker = rememberFilePickerLauncher { paths ->
+                val path = paths.firstOrNull()?.takeIf(String::isNotBlank) ?: return@rememberFilePickerLauncher
+                viewModel.setPartitionBackupDir(path)
+            }
+
+            ArrowPreference(
+                title = stringResource(Res.string.text_partition_backup_dir),
+                summary = backupDir.ifBlank {
+                    stringResource(Res.string.text_partition_backup_dir_description)
                 },
                 onClick = {
                     folderPicker.launch(FilePickerAction.Folder)

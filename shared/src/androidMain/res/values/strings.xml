@@ -55,4 +55,7 @@
     <!-- Dex2oatService -->
     <string name="channel_dex2oat">dex2oat 编译</string>
     <string name="channel_dex2oat_description">显示 dex2oat 编译进度与结果</string>
+
+    <string name="channel_partition_image">分区管理</string>
+    <string name="channel_partition_image_description">显示分区刷入与备份进度</string>
 </resources>

@@ -615,6 +615,26 @@ object TweakDataStore {
 
     const val DEFAULT_APK_EXPORT_DIR = "/storage/emulated/0/Download"
 
+    private val partitionBackupDirKey = stringPreferencesKey("partition_backup_dir")
+
+    fun partitionBackupDirFlow(): Flow<String> = preferences.data.map {
+        it[partitionBackupDirKey]?.takeIf(String::isNotBlank) ?: DEFAULT_PARTITION_BACKUP_DIR
+    }
+
+    suspend fun partitionBackupDir(): String {
+        return partitionBackupDirFlow().firstOrNull() ?: DEFAULT_PARTITION_BACKUP_DIR
+    }
+
+    suspend fun setPartitionBackupDir(path: String) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[partitionBackupDirKey] = path.trim()
+            }
+        }
+    }
+
+    const val DEFAULT_PARTITION_BACKUP_DIR = "/storage/emulated/0/Download/partition-backup"
+
     fun infoPageEnabledProcessInfoFlow(): Flow<Boolean> = preferences.data.map {
         it[infoPageEnabledProcessInfo] ?: true
     }
