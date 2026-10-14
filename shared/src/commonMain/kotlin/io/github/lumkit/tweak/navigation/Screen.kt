@@ -56,6 +56,9 @@ sealed class Screen: NavKey {
     @Serializable
     data object FlashRom : Screen()
 
+    @Serializable
+    data object AdvanceFeatures: Screen()
+
     /**
      * 文件选择器。
      *

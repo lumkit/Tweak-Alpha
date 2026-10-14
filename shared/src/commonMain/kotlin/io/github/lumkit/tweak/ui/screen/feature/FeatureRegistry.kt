@@ -2,6 +2,7 @@ package io.github.lumkit.tweak.ui.screen.feature
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import io.github.lumkit.tweak.ui.screen.advance.AdvanceFeaturesProvider
 import io.github.lumkit.tweak.ui.screen.appManager.AppManagerProvider
 import io.github.lumkit.tweak.ui.screen.chargeStatistics.ChargeStatisticsProvider
 import io.github.lumkit.tweak.ui.screen.dischargeStatistics.DischargeStatisticsProvider
@@ -72,8 +73,9 @@ object FeatureRegistry {
                 title = Res.string.text_advanced_modules,
                 features = setOf(
                     FlashRomProvider,
+                    AdvanceFeaturesProvider,
                 )
-            )
+            ),
         )
     }
 }

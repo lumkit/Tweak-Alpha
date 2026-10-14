@@ -497,4 +497,30 @@
     <string name="text_mini_load_overlay_description">显示CPU、GPU、FPS和电池信息</string>
     <string name="text_fps_record_overlay">帧率记录悬浮窗</string>
     <string name="text_fps_record_overlay_description">显示帧率记录录制悬浮窗</string>
+
+    <string name="text_advance_feature">附加功能</string>
+    <string name="text_advance_feature_description">一些高级系统定制化功能</string>
+    <string name="text_other_feature">杂项</string>
+    <string name="text_dex2oat_force">强制dex2oat编译</string>
+    <string name="text_dex2oat_summary">手动对应用进行dex2oat编译，降低运行时的CPU和RAM占用</string>
+    <string name="text_dex2oat_dialog_title">dex2oat编译方式</string>
+    <string name="text_dex2oat_dialog_summary">编译过程可能持续半小时或更久，更新系统后需要重新编译！</string>
+    <string name="text_dex2oat_mode_speed_profile">Speed-Profile</string>
+    <string name="text_dex2oat_mode_speed_profile_summary">对热点函数进行OAT编译（平衡性能和存储占用）</string>
+    <string name="text_dex2oat_mode_speed">Speed</string>
+    <string name="text_dex2oat_mode_speed_summary">对所有函数进行OAT编译（优化性能和RAM占用）</string>
+    <string name="text_dex2oat_mode_everything">Everything</string>
+    <string name="text_dex2oat_mode_everything_summary">编译一切可达的内容（优化性能和RAM占用）</string>
+    <string name="text_dex2oat_mode_reset">Reset</string>
+    <string name="text_dex2oat_mode_reset_summary">重置编译，恢复到初始安装的状态</string>
+    <string name="text_dex2oat_mode_compact">Compact</string>
+    <string name="text_dex2oat_mode_compact_summary">减少存储占用，但运行性能大幅下降</string>
+    <string name="text_dex2oat_compiling">正在以 %1$s 编译</string>
+    <string name="text_dex2oat_compiling_detail">已处理 %1$d 项</string>
+    <string name="text_dex2oat_background">后台编译</string>
+    <string name="text_dex2oat_busy">已有编译任务在进行</string>
+    <string name="text_dex2oat_rule_description">系统版本过低，至少需要 Android 7.0</string>
+    <string name="text_dex2oat_success">%1$s 编译完成</string>
+    <string name="text_dex2oat_failed">%1$s 编译失败：%2$s</string>
+    <string name="text_dex2oat_notification_title">dex2oat 编译</string>
 </resources>

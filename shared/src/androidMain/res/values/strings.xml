@@ -51,4 +51,8 @@
     <string name="channel_extract_apk">安装包提取</string>
     <string name="channel_extract_apk_description">显示安装包提取进度</string>
     <string name="text_extract_apk_notification_title">正在提取安装包</string>
+
+    <!-- Dex2oatService -->
+    <string name="channel_dex2oat">dex2oat 编译</string>
+    <string name="channel_dex2oat_description">显示 dex2oat 编译进度与结果</string>
 </resources>
