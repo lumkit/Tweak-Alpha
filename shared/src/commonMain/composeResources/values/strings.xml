@@ -524,6 +524,22 @@
     <string name="text_dex2oat_failed">%1$s 编译失败：%2$s</string>
     <string name="text_dex2oat_notification_title">dex2oat 编译</string>
 
+    <string name="text_saved_wifi">已保存的 Wi-Fi</string>
+    <string name="text_saved_wifi_summary">查看系统中保存的无线网络和密码</string>
+    <string name="text_saved_wifi_dialog_summary">点击一项可复制密码</string>
+    <string name="text_saved_wifi_search">搜索网络</string>
+    <string name="text_saved_wifi_empty">没有找到已保存的 Wi-Fi</string>
+    <string name="text_saved_wifi_open">无密码</string>
+    <string name="text_saved_wifi_copied">已复制密码</string>
+    <string name="text_saved_wifi_no_password">该网络没有密码</string>
+    <string name="text_saved_wifi_failed">读取已保存的 Wi-Fi 失败</string>
+    <string name="text_saved_wifi_security_open">开放</string>
+    <string name="text_saved_wifi_security_wep">WEP</string>
+    <string name="text_saved_wifi_security_wpa">WPA/WPA2</string>
+    <string name="text_saved_wifi_security_wpa3">WPA3</string>
+    <string name="text_saved_wifi_security_eap">企业</string>
+    <string name="text_saved_wifi_security_owe">OWE</string>
+
     <string name="text_partition_manager">分区管理</string>
     <string name="text_partition_manager_description">刷入镜像到指定分区，或把分区镜像备份到外部存储</string>
     <string name="text_partition_device_info">设备信息</string>

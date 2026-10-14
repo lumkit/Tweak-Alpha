@@ -49,8 +49,8 @@ class AdvanceFeatureViewModel: BaseViewModel() {
                 FeatureCategorize(
                     title = getString(Res.string.text_other_feature),
                     features = listOf(
-                        // dex2oat
-                        dex2oatPreferenceProvider()
+                        dex2oatPreferenceProvider(),
+                        savedWifiPreferenceProvider(),
                     )
                 )
             )
