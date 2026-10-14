@@ -13,6 +13,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.getString
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_other_feature
+import tweak_alpha.shared.generated.resources.text_system_feature
 
 @Stable
 data class FeatureCategorize(
@@ -46,6 +47,12 @@ class AdvanceFeatureViewModel: BaseViewModel() {
             slot = initFeaturesSlot,
         ) {
             _featuresState.value = listOf(
+                FeatureCategorize(
+                    title = getString(Res.string.text_system_feature),
+                    features = listOf(
+                        blockSystemUpdatePreferenceProvider(),
+                    ),
+                ),
                 FeatureCategorize(
                     title = getString(Res.string.text_other_feature),
                     features = listOf(

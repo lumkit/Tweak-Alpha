@@ -500,7 +500,12 @@
 
     <string name="text_advance_feature">附加功能</string>
     <string name="text_advance_feature_description">一些高级系统定制化功能</string>
+    <string name="text_system_feature">系统设置</string>
     <string name="text_other_feature">杂项</string>
+    <string name="text_block_system_update">禁止系统更新</string>
+    <string name="text_block_system_update_summary">卸载当前用户的系统更新组件，关闭后可恢复</string>
+    <string name="text_block_system_update_failed">切换系统更新状态失败</string>
+    <string name="text_block_system_update_missing">未找到系统更新组件</string>
     <string name="text_dex2oat_force">强制dex2oat编译</string>
     <string name="text_dex2oat_summary">手动对应用进行dex2oat编译，降低运行时的CPU和RAM占用</string>
     <string name="text_dex2oat_dialog_title">dex2oat编译方式</string>

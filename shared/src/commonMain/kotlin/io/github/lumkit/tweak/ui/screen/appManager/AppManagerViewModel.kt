@@ -8,6 +8,7 @@ import io.github.lumkit.tweak.common.utils.AppInfo
 import io.github.lumkit.tweak.common.utils.Files
 import io.github.lumkit.tweak.common.utils.formatMemorySize
 import io.github.lumkit.tweak.common.utils.getOrNull
+import io.github.lumkit.tweak.common.feature.resolveSystemUpdaterStatus
 import io.github.lumkit.tweak.common.utils.AppOperationResult
 import io.github.lumkit.tweak.common.utils.AppState
 import io.github.lumkit.tweak.common.utils.AppsHelper
@@ -102,6 +103,20 @@ class AppManagerViewModel: BaseViewModel() {
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         false
+    )
+
+    internal val systemUpdaterStatus = combine(AppsHelper.apps, AppsHelper.isRefreshing) { apps, refreshing ->
+        resolveSystemUpdaterStatus(
+            packageStates = apps.associate { it.packageName to it.state },
+            refreshing = refreshing,
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        resolveSystemUpdaterStatus(
+            packageStates = AppsHelper.apps.value.associate { it.packageName to it.state },
+            refreshing = AppsHelper.isRefreshing.value,
+        ),
     )
 
     private val _targetAppInfo = MutableStateFlow<AppInfo?>(null)
