@@ -3,6 +3,7 @@ package io.github.lumkit.tweak.ui.screen.partition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -486,12 +489,9 @@ private fun PartitionPickerDialog(
         onDismissRequest = onCancel,
     ) {
         Column(modifier = Modifier.fillMaxWidth().height(480.dp)) {
-            TextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.text_partition_search),
-                singleLine = true,
+            PartitionSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
             )
             Spacer(modifier = Modifier.height(8.dp))
             LazyColumn(
@@ -525,6 +525,39 @@ private fun PartitionPickerDialog(
                     Text(text = stringResource(Res.string.text_dialog_cancel))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PartitionSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    var fieldValue by remember { mutableStateOf(TextFieldValue(query)) }
+    LaunchedEffect(query) {
+        if (query != fieldValue.text) {
+            fieldValue = TextFieldValue(query, TextRange(query.length))
+        }
+    }
+    val hint = stringResource(Res.string.text_partition_search)
+    Box(modifier = Modifier.fillMaxWidth()) {
+        TextField(
+            value = fieldValue,
+            onValueChange = { updated ->
+                fieldValue = updated
+                if (updated.text != query) onQueryChange(updated.text)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        if (fieldValue.text.isEmpty()) {
+            Text(
+                text = hint,
+                modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp),
+                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                style = MiuixTheme.textStyles.main,
+            )
         }
     }
 }
