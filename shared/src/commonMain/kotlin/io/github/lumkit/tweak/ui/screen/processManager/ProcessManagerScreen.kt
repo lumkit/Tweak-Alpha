@@ -68,6 +68,7 @@ import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.component.glassBlur
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.jumpToAppInfo
 import io.github.lumkit.tweak.common.component.LocalBackdrop
@@ -94,6 +95,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
@@ -490,6 +492,10 @@ private fun ProcessManagerTopBar(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp),
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = MiuixTheme.colorScheme.outline.copy(.31f),
+                    selectedBackgroundColor = MiuixTheme.colorScheme.surfaceContainer.copy(.6f)
+                )
             )
 
             AnimatedVisibility(visible = searchMode) {
@@ -525,6 +531,7 @@ private fun ProcessManagerSearchField(
                 onExpandedChange = { expanded = it },
                 label = stringResource(Res.string.text_process_search_label),
                 modifier = Modifier.focusRequester(focusRequester),
+                color = MiuixTheme.colorScheme.outline.copy(.31f)
             )
         },
         expanded = expanded,
@@ -615,11 +622,13 @@ private fun ProcessListItem(
             append(formatProcessMem(process.res))
         }
     }
+    val glass = rememberWallpaperGlass(color = container)
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .then(glass.modifier)
             .clip(Rectangle.copy(cornerRadius = 16.dp))
-            .background(container)
+            .background(glass.color)
             .clickable(onClick = onClick),
     ) {
         BasicComponent(

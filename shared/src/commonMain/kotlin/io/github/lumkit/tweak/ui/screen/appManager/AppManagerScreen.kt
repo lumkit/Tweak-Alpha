@@ -88,6 +88,7 @@ import io.github.lumkit.tweak.common.component.BottomNavigationBarItem
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.component.glassBlur
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.AppInfo
 import io.github.lumkit.tweak.common.utils.AppState
 import io.github.lumkit.tweak.common.utils.AppsHelper
@@ -648,6 +649,7 @@ private fun SearchContent(viewModel: AppManagerViewModel) {
                 onExpandedChange = { expanded = it },
                 label = stringResource(Res.string.text_app_search_label),
                 modifier = Modifier.focusRequester(focusRequester),
+                color = MiuixTheme.colorScheme.outline.copy(.31f)
             )
         },
         expanded = expanded,
@@ -1408,10 +1410,12 @@ private fun AppItem(
         }
     }
 
+    val glass = rememberWallpaperGlass()
     Box(
         modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier)
             .clip(Rectangle.copy(cornerRadius = 16.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .background(glass.color)
             .combinedClickable(
                 onClick = {
                     onTap(appInfo)

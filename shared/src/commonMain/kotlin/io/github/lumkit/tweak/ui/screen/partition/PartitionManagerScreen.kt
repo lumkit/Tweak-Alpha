@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -440,10 +441,12 @@ private fun ActionCard(
 
 @Composable
 private fun SectionCard(content: @Composable () -> Unit) {
+    val glass = rememberWallpaperGlass()
     Column(
         modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier)
             .clip(RoundedCornerShape(16.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .background(glass.color)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

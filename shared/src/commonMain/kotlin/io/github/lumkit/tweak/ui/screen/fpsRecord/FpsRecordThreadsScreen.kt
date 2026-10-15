@@ -45,6 +45,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
@@ -184,7 +186,14 @@ private fun ThreadLoadCard(
         )
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -114,6 +115,9 @@ import tweak_alpha.shared.generated.resources.text_record_table_description
 import tweak_alpha.shared.generated.resources.text_recording_avg
 import tweak_alpha.shared.generated.resources.text_recording_duration
 import androidx.compose.ui.graphics.Color
+import com.kyant.shapes.Capsule
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
 internal val FpsRecordingProvider = object : FeatureProvider {
     override val feature: Feature
@@ -285,27 +289,37 @@ private fun FpsRecordContent() {
 private fun InfoContent(viewModel: FpsRecordViewModel) {
     val platformInfo by viewModel.platformInfoState.collectAsStateWithLifecycle()
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val glass = rememberWallpaperGlass()
+
+    Card(
+        modifier = glass.modifier,
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
-        InfoItem(
-            title = stringResource(Res.string.text_platform_type),
-            icon = Res.drawable.ic_platform_device_style,
-            value = platformInfo?.platformName ?: "--",
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            InfoItem(
+                title = stringResource(Res.string.text_platform_type),
+                icon = Res.drawable.ic_platform_device_style,
+                value = platformInfo?.platformName ?: "--",
+            )
 
-        InfoItem(
-            title = stringResource(Res.string.text_platform_model),
-            icon = Res.drawable.ic_soc,
-            value = platformInfo?.deviceModel ?: "--",
-        )
+            InfoItem(
+                title = stringResource(Res.string.text_platform_model),
+                icon = Res.drawable.ic_soc,
+                value = platformInfo?.deviceModel ?: "--",
+            )
 
-        InfoItem(
-            title = stringResource(Res.string.text_platform_version),
-            icon = Res.drawable.ic_system_version,
-            value = platformInfo?.platformVersionName ?: "--",
-        )
+            InfoItem(
+                title = stringResource(Res.string.text_platform_version),
+                icon = Res.drawable.ic_system_version,
+                value = platformInfo?.platformVersionName ?: "--",
+            )
+        }
     }
 }
 
@@ -359,7 +373,8 @@ private fun RowScope.InfoItem(
 private fun RecordHead(
     sessions: List<FpsRecordViewModel.FpsSessionNoteVo>,
 ) {
-    Column{
+    val glass = rememberWallpaperGlass(MiuixTheme.colorScheme.background)
+    Column {
         SmallTitle(text = stringResource(Res.string.text_record_table))
 
         AnimatedVisibility(
@@ -373,11 +388,13 @@ private fun RecordHead(
                     text = stringResource(Res.string.text_record_table_description),
                     color = MiuixTheme.colorScheme.primary,
                     style = MiuixTheme.textStyles.body2,
-                    modifier = Modifier.clip(
-                        Rectangle.copy(16.dp)
-                    ).clickable {
+                    modifier = Modifier.background(glass.color, shape = glass.shape)
+                        .then(glass.modifier)
+                        .clip(
+                            Rectangle.copy(16.dp)
+                        ).clickable {
 
-                    }.padding(16.dp)
+                        }.padding(16.dp)
                 )
 
             }
@@ -396,7 +413,14 @@ private fun RecordItem(
     val selectedSessionIds by FpsRecordViewModel.selectedSessionIds.collectAsStateWithLifecycle()
     val selected = noteVo.sessionId in selectedSessionIds
 
-    Card {
+    val glass = rememberWallpaperGlass()
+
+    Card(
+        modifier = glass.modifier,
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
+    ) {
         BasicComponent(
             modifier = Modifier.fillMaxWidth(),
             startAction = {
@@ -476,10 +500,18 @@ private fun FloatActionBar(
         actionState.value = false
     }
 
-    FloatingToolbar(
-        modifier = Modifier.onSizeChanged {
-            onSizeChanged(it)
-        }
+    val glass = rememberWallpaperGlass(shape = Capsule())
+
+    Card(
+        modifier = Modifier.padding(16.dp)
+            .onSizeChanged {
+                onSizeChanged(it)
+            }
+            .then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        ),
+        cornerRadius = 50.dp,
     ) {
         Row(
             modifier = Modifier.padding(8.dp),

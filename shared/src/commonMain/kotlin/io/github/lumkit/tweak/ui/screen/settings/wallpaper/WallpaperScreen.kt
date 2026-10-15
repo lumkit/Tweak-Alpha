@@ -74,7 +74,9 @@ import io.github.lumkit.tweak.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -321,7 +323,11 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
         }
     }
 
-    Card {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = glass.modifier,
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         SwitchPreference(
             title = stringResource(Res.string.text_wallpaper_enabled),
             summary = stringResource(Res.string.text_wallpaper_enabled_summary),

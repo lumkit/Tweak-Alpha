@@ -31,6 +31,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.ScreenSurface
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -155,10 +156,12 @@ private fun AdvanceFeaturesScreen(
                                 }
                             }
 
+                            val glass = rememberWallpaperGlass(shape = shape)
                             Row(
                                 modifier = Modifier.fillMaxWidth()
+                                    .then(glass.modifier)
                                     .clip(shape)
-                                    .background(MiuixTheme.colorScheme.surfaceContainer),
+                                    .background(glass.color),
                             ){
                                 feature.item(this, feature)
                             }

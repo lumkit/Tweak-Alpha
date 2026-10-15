@@ -619,7 +619,8 @@ private fun MemoryInfoContent(viewModel: DeviceInfoViewModel) {
                         size = 80.dp,
                         strokeWidth = 16.dp,
                         colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                            foregroundColor = loadColor
+                            foregroundColor = loadColor,
+                            backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
                         ),
                     )
 
@@ -651,7 +652,8 @@ private fun MemoryInfoContent(viewModel: DeviceInfoViewModel) {
                             progress = memoryLoad,
                             height = 8.dp,
                             colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                foregroundColor = memoryLoadColor
+                                backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
+                                foregroundColor = memoryLoadColor,
                             ),
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -670,6 +672,7 @@ private fun MemoryInfoContent(viewModel: DeviceInfoViewModel) {
                             progress = swapLoad,
                             height = 8.dp,
                             colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
                                 foregroundColor = swapLoadColor
                             ),
                         )
@@ -783,6 +786,7 @@ private fun GpuInfoContent(viewModel: DeviceInfoViewModel) {
                             size = 80.dp,
                             strokeWidth = 16.dp,
                             colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
                                 foregroundColor = loadColor
                             ),
                         )
@@ -915,6 +919,7 @@ private fun FlowRowScope.BatteryContent(
                     progress = load,
                     size = 48.dp,
                     colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                        backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
                         foregroundColor = loadColor
                     ),
                     strokeWidth = 8.dp,
@@ -1019,6 +1024,7 @@ private fun FlowRowScope.StorageContent(
                         progress = load,
                         size = 48.dp,
                         colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            backgroundColor = MiuixTheme.colorScheme.outline.copy(alpha = .31f),
                             foregroundColor = loadColor
                         ),
                         strokeWidth = 8.dp,

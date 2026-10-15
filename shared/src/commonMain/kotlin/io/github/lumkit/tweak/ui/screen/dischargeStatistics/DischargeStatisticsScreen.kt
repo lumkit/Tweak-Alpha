@@ -77,7 +77,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -353,7 +355,11 @@ private fun DischargeProcessCard(
     val levelLabel = stringResource(Res.string.text_battery_level)
     val notCharging = stringResource(Res.string.text_discharge_status_not_charging)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -440,7 +446,11 @@ private fun DischargeSummaryCard(viewModel: DischargeStatisticsViewModel) {
         formatDischargeSessionDuration(0L, it)
     } ?: PLACEHOLDER
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         SmallTitle(text = stringResource(Res.string.text_discharge_summary))
         Row(
             modifier = Modifier
@@ -505,7 +515,11 @@ private fun DischargeScenesCard(
         DischargeStatisticsViewModel.AppSortMode.UsedWh -> sortUsedWh
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -661,7 +675,11 @@ private fun DischargeAppUsageItem(
 private fun DischargeBottomLinks(
     onChargeStatistics: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         BasicComponent(
             title = stringResource(Res.string.text_discharge_link_charge_statistics),
             onClick = onChargeStatistics,

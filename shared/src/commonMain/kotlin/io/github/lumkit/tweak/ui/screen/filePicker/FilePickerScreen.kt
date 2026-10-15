@@ -46,7 +46,9 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -181,7 +183,11 @@ fun FilePickerScreen(route: Screen.FilePicker) {
                 ) {
                     if (route.action.selectsDirectory) {
                         item {
-                            Card {
+                            val glass = rememberWallpaperGlass()
+                            Card(
+                                modifier = glass.modifier,
+                                colors = CardDefaults.defaultColors(color = glass.color),
+                            ) {
                                 BasicComponent(
                                     title = stringResource(Res.string.text_file_picker_select_current_folder),
                                     summary = currentPath,
@@ -203,7 +209,11 @@ fun FilePickerScreen(route: Screen.FilePicker) {
 
                     if (canGoUp) {
                         item {
-                            Card {
+                            val glass = rememberWallpaperGlass()
+                            Card(
+                                modifier = glass.modifier,
+                                colors = CardDefaults.defaultColors(color = glass.color),
+                            ) {
                                 BasicComponent(
                                     title = stringResource(Res.string.text_file_picker_parent),
                                     startAction = {
@@ -315,7 +325,11 @@ private fun FilePickerEntryItem(
 ) {
     val selectable = if (action.selectsDirectory) entry.isDirectory else !entry.isDirectory
 
-    Card {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = glass.modifier,
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         BasicComponent(
             title = entry.name,
             startAction = {

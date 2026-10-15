@@ -69,6 +69,7 @@ import io.github.lumkit.tweak.common.component.LineChartData
 import io.github.lumkit.tweak.common.component.LineChartXAxisData
 import io.github.lumkit.tweak.common.component.LintCurveChart
 import io.github.lumkit.tweak.common.component.LocalBackdrop
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmoothLineChart
 import io.github.lumkit.tweak.common.component.TopBar
@@ -92,6 +93,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -380,8 +382,10 @@ private fun ChargeStateContent(viewModel: ChargeStatisticsViewModel) {
         }
     }
 
+    val glass = rememberWallpaperGlass()
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
@@ -591,7 +595,11 @@ private fun ChargePowerTimeChart(
     }
     val chartSnapshot = rememberStableChargeChartSnapshot(samples, snapshot)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SmallTitle(text = title)
             Spacer(modifier = Modifier.weight(1f))
@@ -673,7 +681,11 @@ private fun ChargeLevelTimeChart(
     }
     val chartSnapshot = rememberStableChargeChartSnapshot(samples, snapshot)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         SmallTitle(text = title)
         Spacer(modifier = Modifier.height(4.dp))
         ChargeSmoothLineChartBody(endPadding = 16.dp, snapshot = chartSnapshot)
@@ -701,7 +713,11 @@ private fun ChargeTemperatureTimeChart(
     }
     val chartSnapshot = rememberStableChargeChartSnapshot(samples, snapshot)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val glass = rememberWallpaperGlass()
+    Card(
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(color = glass.color),
+    ) {
         SmallTitle(text = title)
         Spacer(modifier = Modifier.height(4.dp))
         ChargeSmoothLineChartBody(endPadding = 16.dp, snapshot = chartSnapshot)

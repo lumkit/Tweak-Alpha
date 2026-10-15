@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lumkit.tweak.LocalSnackBarHostState
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.logD
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.RuntimeModeStore
@@ -56,7 +57,6 @@ import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import tweak_alpha.shared.generated.resources.Res
 
 @Composable
 fun FeaturePage(
@@ -155,6 +155,8 @@ private fun RowScope.FeatureItem(
     var enabled by remember(feature) { mutableStateOf(true) }
     val description = feature.ruleDescription()
 
+    val glass = rememberWallpaperGlass()
+
     LaunchedEffect(feature, featureState) {
         val rule = feature.rule()
         val enable = featureState == FeatureState.ENABLED
@@ -165,9 +167,10 @@ private fun RowScope.FeatureItem(
 
     Card(
         modifier = Modifier.fillMaxWidth()
-            .weight(1f),
+            .weight(1f)
+            .then(glass.modifier),
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer
+            color = glass.color,
         ),
         pressFeedbackType = if (!enabled) {
             PressFeedbackType.None

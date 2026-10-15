@@ -29,11 +29,14 @@ fun CategoryCard(
     pressFeedbackType: PressFeedbackType = PressFeedbackType.Sink,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .then(glass.modifier),
         pressFeedbackType = pressFeedbackType,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer
+            color = glass.color,
         )
     ) {
         Row(

@@ -178,9 +178,7 @@ import tweak_alpha.shared.generated.resources.text_ui_scale
 import tweak_alpha.shared.generated.resources.text_ui_scale_description
 import tweak_alpha.shared.generated.resources.text_wallpaper
 import tweak_alpha.shared.generated.resources.text_wallpaper_description
-import androidx.compose.ui.graphics.Color
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 
 @Preview
 @Composable
@@ -292,16 +290,17 @@ private fun SettingsPreferenceGroup(
     title: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val glass = rememberWallpaperGlass()
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
         SmallTitle(title)
         Card(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .then(glass.modifier),
             pressFeedbackType = PressFeedbackType.None,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer
-            )
+            colors = CardDefaults.defaultColors(color = glass.color),
         ) {
             content()
         }
@@ -907,12 +906,11 @@ private fun InfoPageCardsSheet(
                 .windowInsetsPadding(WindowInsets.navigationBars),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val glass = rememberWallpaperGlass()
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(glass.modifier),
                 pressFeedbackType = PressFeedbackType.None,
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                ),
+                colors = CardDefaults.defaultColors(color = glass.color),
             ) {
                 InfoPageCardSwitch(
                     title = stringResource(Res.string.text_cpu_state),
@@ -991,12 +989,11 @@ private fun BatteryUnitCalibrationSheet(
                 .windowInsetsPadding(WindowInsets.navigationBars),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val glass = rememberWallpaperGlass()
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(glass.modifier),
                 pressFeedbackType = PressFeedbackType.None,
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                ),
+                colors = CardDefaults.defaultColors(color = glass.color),
             ) {
                 SwitchPreference(
                     title = stringResource(Res.string.text_battery_dual_cell),

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,6 +81,8 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
@@ -256,27 +259,37 @@ private fun DeviceInfoContent(
     deviceName: String,
     platformVersionName: String,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val glass = rememberWallpaperGlass()
+
+    Card(
+        modifier = glass.modifier,
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
-        InfoItem(
-            title = stringResource(Res.string.text_platform_type),
-            icon = Res.drawable.ic_platform_device_style,
-            value = platformName,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            InfoItem(
+                title = stringResource(Res.string.text_platform_type),
+                icon = Res.drawable.ic_platform_device_style,
+                value = platformName,
+            )
 
-        InfoItem(
-            title = stringResource(Res.string.text_platform_model),
-            icon = Res.drawable.ic_soc,
-            value = deviceName,
-        )
+            InfoItem(
+                title = stringResource(Res.string.text_platform_model),
+                icon = Res.drawable.ic_soc,
+                value = deviceName,
+            )
 
-        InfoItem(
-            title = stringResource(Res.string.text_platform_version),
-            icon = Res.drawable.ic_system_version,
-            value = platformVersionName,
-        )
+            InfoItem(
+                title = stringResource(Res.string.text_platform_version),
+                icon = Res.drawable.ic_system_version,
+                value = platformVersionName,
+            )
+        }
     }
 }
 
@@ -343,8 +356,14 @@ private fun RecordAppInfo(
     powerAvg: Float,
     deviceResolution: String?,
 ) {
+    val glass = rememberWallpaperGlass()
+
     Card(
         modifier = Modifier.padding(top = 16.dp)
+            .then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -365,9 +384,10 @@ private fun RecordAppInfo(
                     text = recordDate,
                     color = MiuixTheme.colorScheme.onSurface.copy(.75f),
                     style = MiuixTheme.textStyles.body2,
+                    softWrap = false,
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(1f).defaultMinSize(minWidth = 12.dp))
 
                 Text(
                     text = buildString {
@@ -379,6 +399,7 @@ private fun RecordAppInfo(
                     color = MiuixTheme.colorScheme.onSurface.copy(.31f),
                     style = MiuixTheme.textStyles.footnote2,
                     textAlign = TextAlign.End,
+                    softWrap = false,
                 )
             }
 
@@ -507,9 +528,14 @@ private fun FpsChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Row {
             SmallTitle(text = "FPS")
@@ -729,8 +755,14 @@ private fun FrameTimeChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         SmallTitle(text = stringResource(Res.string.text_frame_time))
         Spacer(modifier = Modifier.height(4.dp))
@@ -835,8 +867,13 @@ private fun CpuLoadsChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Row {
             SmallTitle(text = stringResource(Res.string.text_cpu_loads))
@@ -1001,8 +1038,13 @@ private fun CpuFreqChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Row {
             SmallTitle(text = stringResource(Res.string.text_cpu_frequency))
@@ -1152,8 +1194,13 @@ private fun CpuCyclesChart(
         clusterInfo = cpuFrequencyUtil.getClusterInfo().map { it.map { it.toInt() } }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1229,8 +1276,13 @@ private fun MemoryFreqChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         SmallTitle(text = title)
         Spacer(modifier = Modifier.height(4.dp))
@@ -1299,8 +1351,13 @@ private fun PowerChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1398,8 +1455,13 @@ private fun CpuTemperatureChart(
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         SmallTitle(text = title)
         Spacer(modifier = Modifier.height(4.dp))
@@ -1667,8 +1729,13 @@ private fun Map<Int, Boolean>.toggleCpuLoadOption(index: Int): LinkedHashMap<Int
 
 @Composable
 private fun ThreadsInfoItem(detail: FpsRecordDetailAggregate?, onTap: (FpsRecordDetailAggregate) -> Unit) {
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color,
+        )
     ) {
         ArrowPreference(
             modifier = Modifier.fillMaxWidth(),

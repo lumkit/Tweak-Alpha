@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import io.github.lumkit.tweak.ThemeViewModel
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
@@ -60,6 +62,12 @@ fun ScreenSurface(
 
 val LocalBackdrop = staticCompositionLocalOf<LayerBackdrop> { error("not backdrop provided.") }
 
+/**
+ * 壁纸单独录制的一层。卡片可以模糊这一层。
+ * 页面内容录进 [LocalBackdrop]，卡片如果再去模糊那一层，会在录制过程中读取同一张显存。
+ */
+val LocalWallpaperBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
 @Composable
 fun WallpaperScaffold(
     modifier: Modifier = Modifier,
@@ -79,6 +87,7 @@ fun WallpaperScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val backdrop = layerBackdrop ?: rememberLayerBackdropColor(drawWallpaper = showWallPaper)
+    val wallpaperBackdrop = rememberLayerBackdrop()
 
     val enabledBackgroundImage by viewModel.enabledBackgroundImage.collectAsStateWithLifecycle()
     val backGroundImagePath by viewModel.backgroundImagePath.collectAsStateWithLifecycle()
@@ -87,7 +96,8 @@ fun WallpaperScaffold(
     val wallpaperDim by viewModel.wallpaperDim.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
-        LocalBackdrop provides backdrop
+        LocalBackdrop provides backdrop,
+        LocalWallpaperBackdrop provides wallpaperBackdrop,
     ) {
         Scaffold(
             modifier = modifier,
@@ -103,7 +113,9 @@ fun WallpaperScaffold(
             contentWindowInsets = contentWindowInsets,
         ) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(wallpaperBackdrop),
             ) {
                 AnimatedContent(
                     targetState = enabledBackgroundImage && showWallPaper,

@@ -45,6 +45,7 @@ import io.github.lumkit.tweak.common.feature.LineFlashBehavior
 import io.github.lumkit.tweak.common.feature.LineFlashScript
 import io.github.lumkit.tweak.common.feature.commitStartLineFlash
 import io.github.lumkit.tweak.common.component.LocalBackdrop
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -175,6 +176,7 @@ import tweak_alpha.shared.generated.resources.text_usb_permission_required
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot_confirm
 import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 
 internal val FlashRomProvider = object : FeatureProvider {
     override val feature: Feature
@@ -337,12 +339,11 @@ private fun PreferenceGroup(
         if (title.isNotBlank()) {
             SmallTitle(title)
         }
+        val glass = rememberWallpaperGlass()
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(glass.modifier),
             pressFeedbackType = PressFeedbackType.None,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-            ),
+            colors = CardDefaults.defaultColors(color = glass.color),
         ) {
             content()
         }
@@ -518,6 +519,9 @@ private fun ChooseRomContent(viewModel: FlashRomViewModel) {
             label = stringResource(Res.string.text_choose_rom_description),
             singleLine = true,
             enabled = !ui.romSelectionLocked && !ui.busy,
+            colors = TextFieldDefaults.textFieldColors(
+                backgroundColor = MiuixTheme.colorScheme.sliderBackground.copy(.1f)
+            )
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(

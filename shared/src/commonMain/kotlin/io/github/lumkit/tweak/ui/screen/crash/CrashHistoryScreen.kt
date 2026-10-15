@@ -31,6 +31,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.shapes.Rectangle
 import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.ScreenSurface
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.crash.CrashLogEntry
 import io.github.lumkit.tweak.common.crash.CrashLogSource
@@ -151,11 +152,13 @@ private fun CrashLogRow(
             append(entry.preview)
         }
     }
+    val glass = rememberWallpaperGlass()
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .then(glass.modifier)
             .clip(Rectangle.copy(cornerRadius = 16.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .background(glass.color)
             .clickable(onClick = onClick),
     ) {
         BasicComponent(

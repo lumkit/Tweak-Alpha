@@ -127,6 +127,7 @@ import tweak_alpha.shared.generated.resources.text_update_resume
 import tweak_alpha.shared.generated.resources.text_update_status
 import tweak_alpha.shared.generated.resources.text_update_suspend
 import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 
 internal val UpdateSystemProvider = object : FeatureProvider {
     override val feature: Feature
@@ -419,11 +420,14 @@ private fun InfoCard() {
         }
     )
 
+    val glass = rememberWallpaperGlass()
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier),
         pressFeedbackType = PressFeedbackType.Sink,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
+            color = glass.color,
         )
     ) {
         BasicComponent(
@@ -511,11 +515,14 @@ private fun InstallContent() {
             visible = selectedRom != null
         ) {
             selectedRom?.also {
+                val glass = rememberWallpaperGlass(color = MiuixTheme.colorScheme.primaryContainer.copy(.31f))
+
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
+                        .then(glass.modifier),
                     pressFeedbackType = PressFeedbackType.Sink,
                     colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.primaryContainer.copy(.31f)
+                        color = glass.color
                     )
                 ) {
                     BasicComponent(
@@ -567,8 +574,14 @@ private fun KeepPartition() {
         }
     }
 
+    val glass = rememberWallpaperGlass()
+
     Card(
         modifier = Modifier.fillMaxWidth()
+            .then(glass.modifier),
+        colors = CardDefaults.defaultColors(
+            color = glass.color
+        )
     ) {
         SwitchPreference(
             checked = keepPartition,
