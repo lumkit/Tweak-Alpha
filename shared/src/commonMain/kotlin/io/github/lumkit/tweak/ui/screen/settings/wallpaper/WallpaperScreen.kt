@@ -1,8 +1,5 @@
 package io.github.lumkit.tweak.ui.screen.settings.wallpaper
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +60,7 @@ import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.component.WallpaperLayer
 import io.github.lumkit.tweak.common.component.rememberScreenCornerRadius
 import io.github.lumkit.tweak.common.utils.formatDateTime
+import io.github.lumkit.tweak.model.rememberOpenGallery
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MAX
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MIN
 import io.github.lumkit.tweak.model.WALLPAPER_BLUR_MAX
@@ -306,10 +304,8 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
     val chooseFile = stringResource(Res.string.text_choose_wallpaper_file)
     val useSystemWallpaper = stringResource(Res.string.text_use_sys_wp)
 
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) viewModel.importGallery(uri.toString())
+    val openGallery = rememberOpenGallery { uri ->
+        viewModel.importGallery(uri)
     }
 
     LaunchedEffect(viewModel) {
@@ -342,9 +338,7 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
                         text = chooseFile,
                         onClick = {
                             if (busy) return@DropdownItem
-                            galleryLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
+                            openGallery()
                         },
                         selected = false,
                     ),
