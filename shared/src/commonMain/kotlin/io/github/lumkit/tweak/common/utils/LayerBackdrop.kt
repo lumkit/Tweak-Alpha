@@ -17,6 +17,7 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import io.github.lumkit.tweak.ThemeViewModel
 import io.github.lumkit.tweak.common.component.wallpaperImageModel
+import io.github.lumkit.tweak.model.wallpaperDisplayedDim
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -32,6 +33,7 @@ fun rememberLayerBackdropColor(
     val alpha by viewModel.wallpaperAlpha.collectAsStateWithLifecycle()
     val blur by viewModel.wallpaperBlur.collectAsStateWithLifecycle()
     val dim by viewModel.wallpaperDim.collectAsStateWithLifecycle()
+    val isDark by viewModel.isDark.collectAsStateWithLifecycle()
     val context = LocalPlatformContext.current
     val imagePath = path
     val active = drawWallpaper && enabled && !imagePath.isNullOrBlank()
@@ -48,7 +50,7 @@ fun rememberLayerBackdropColor(
     )
     drawState.painter = if (active) painter else null
     drawState.alpha = alpha
-    drawState.dim = dim
+    drawState.dim = wallpaperDisplayedDim(dim, isDark)
 
     val onDraw = remember<(ContentDrawScope.() -> Unit)>(drawState) {
         {

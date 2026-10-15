@@ -20,6 +20,15 @@ class WallpaperSettingsTest {
     }
 
     @Test
+    fun darkModeAddsTwentyPercentDimOnTopOfTheSlider() {
+        assertEquals(0f, wallpaperDisplayedDim(0f, dark = false))
+        assertEquals(0.4f, wallpaperDisplayedDim(0.4f, dark = false))
+        assertEquals(0.2f, wallpaperDisplayedDim(0f, dark = true))
+        assertEquals(0.6f, wallpaperDisplayedDim(0.5f, dark = true), 0.001f)
+        assertEquals(1f, wallpaperDisplayedDim(1f, dark = true))
+    }
+
+    @Test
     fun historyIsNewestFirstAndDropsDuplicates() {
         val history = sortedWallpaperHistory(
             listOf(

@@ -11,6 +11,7 @@ internal const val WALLPAPER_BLUR_MAX = 1f
 internal const val WALLPAPER_BLUR_DEFAULT = 1f
 internal const val WALLPAPER_DIM_MIN = 0f
 internal const val WALLPAPER_DIM_MAX = 1f
+internal const val WALLPAPER_DARK_MODE_DIM = 0.2f
 internal const val WALLPAPER_HISTORY_LIMIT = 20
 
 @Serializable
@@ -40,6 +41,12 @@ internal fun normalizeStoredWallpaperBlur(value: Float): Float {
 
 internal fun coerceWallpaperDim(value: Float): Float =
     value.coerceIn(WALLPAPER_DIM_MIN, WALLPAPER_DIM_MAX)
+
+internal fun wallpaperDisplayedDim(dim: Float, dark: Boolean): Float {
+    val amount = coerceWallpaperDim(dim)
+    if (!dark) return amount
+    return amount + WALLPAPER_DARK_MODE_DIM * (1f - amount)
+}
 
 internal fun sortedWallpaperHistory(
     entries: List<WallpaperHistoryEntry>,
