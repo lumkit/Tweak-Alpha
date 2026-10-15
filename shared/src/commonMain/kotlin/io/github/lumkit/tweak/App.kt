@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
@@ -33,6 +34,8 @@ import io.github.lumkit.tweak.common.database.battery.BatteryLogSyncSignals
 import io.github.lumkit.tweak.common.utils.ripple
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.CrashSession
+import io.github.lumkit.tweak.model.LocalDefaultUiScale
+import io.github.lumkit.tweak.model.defaultUiScale
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Navigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -114,6 +117,14 @@ private fun GlobalCompositionProvider(
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
+    val defaultScale = with(density) {
+        val width = windowInfo.containerSize.width.toDp().value
+        val height = windowInfo.containerSize.height.toDp().value
+        defaultUiScale(minOf(width, height))
+    }
+    val userScale by AppearanceSettingsStore.globalScaleDensity.collectAsStateWithLifecycle()
+    val uiScale = userScale ?: defaultScale
 
     val startRoute = remember {
         if (CrashSession.hasPending()) Screen.Crash else Screen.Splash
@@ -121,9 +132,8 @@ private fun GlobalCompositionProvider(
     val navigationState = rememberNavigationState(startRoute = startRoute)
     val navigator = remember { Navigator(navigationState) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val globalScaleDensity by AppearanceSettingsStore.globalScaleDensity.collectAsStateWithLifecycle()
     val uiScaleAni by animateFloatAsState(
-        targetValue = globalScaleDensity,
+        targetValue = uiScale,
         animationSpec = tween(
             easing = LinearEasing,
             durationMillis = 210
@@ -133,6 +143,7 @@ private fun GlobalCompositionProvider(
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalSnackBarHostState provides snackbarHostState,
+        LocalDefaultUiScale provides defaultScale,
         LocalIndication provides ripple(color = MiuixTheme.colorScheme.onSurface),
         LocalDensity provides Density(
             density = density.density * uiScaleAni,

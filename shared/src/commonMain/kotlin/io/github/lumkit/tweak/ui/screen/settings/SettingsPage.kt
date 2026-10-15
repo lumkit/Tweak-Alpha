@@ -60,6 +60,9 @@ import io.github.lumkit.tweak.common.utils.requestNotificationPermission
 import io.github.lumkit.tweak.common.utils.restartApp
 import io.github.lumkit.tweak.common.utils.trySetIsIgnoringBatteryOptimizations
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
+import io.github.lumkit.tweak.model.LocalDefaultUiScale
+import io.github.lumkit.tweak.model.UI_SCALE_MAX
+import io.github.lumkit.tweak.model.UI_SCALE_MIN
 import io.github.lumkit.tweak.model.SamplingSettingsStore
 import io.github.lumkit.tweak.model.RuntimeMode
 import io.github.lumkit.tweak.navigation.LocalNavigator
@@ -411,7 +414,8 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
 
         // 全局缩放比
         Block {
-            val uiScale by AppearanceSettingsStore.globalScaleDensity.collectAsStateWithLifecycle()
+            val userScale by AppearanceSettingsStore.globalScaleDensity.collectAsStateWithLifecycle()
+            val uiScale = userScale ?: LocalDefaultUiScale.current
             var scale by remember(uiScale) { mutableFloatStateOf(uiScale) }
             var inputDialogState by remember { mutableStateOf(false) }
 
@@ -425,9 +429,9 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                 },
                 title = stringResource(Res.string.text_ui_scale),
                 summary = stringResource(Res.string.text_ui_scale_description),
-                valueRange = .8f .. 1.1f,
+                valueRange = UI_SCALE_MIN .. UI_SCALE_MAX,
                 showKeyPoints = true,
-                keyPoints = listOf(.8f, .9f, 1.0f, 1.1f),
+                keyPoints = listOf(UI_SCALE_MIN, .9f, 1.0f, UI_SCALE_MAX),
                 endActions = {
                     Text(
                         text = buildString {
@@ -476,7 +480,7 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                         Button(
                             onClick = {
                                 val scale = scaleText.toIntOrNull() ?: (scale * 100).toInt()
-                                val safeScale = (scale / 100f).coerceIn(.8f, 1.1f)
+                                val safeScale = (scale / 100f).coerceIn(UI_SCALE_MIN, UI_SCALE_MAX)
                                 AppearanceSettingsStore.setGlobalScaleDensity(safeScale)
                                 inputDialogState = false
                             },

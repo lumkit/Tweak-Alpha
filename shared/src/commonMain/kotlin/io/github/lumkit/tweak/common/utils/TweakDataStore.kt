@@ -45,8 +45,9 @@ object TweakDataStore {
     private val enableBlur = booleanPreferencesKey("enable_blur")
     // 悬浮导航栏是否启用液态玻璃效果
     private val floatNavBarEnableLiquidGlass = booleanPreferencesKey("float_nav_bar_enable_liquid_glass")
-    // 全局缩放比
+    // 全局缩放比。customized 为 true 才使用保存值，否则按设计宽度计算默认值。
     private val globalScaleDensity = floatPreferencesKey("global_scale_density")
+    private val globalScaleDensityCustomized = booleanPreferencesKey("global_scale_density_customized")
 
     // Shell相关
     private val shellTimeoutKey = longPreferencesKey("shell_timeout")
@@ -122,14 +123,15 @@ object TweakDataStore {
         }
     }
 
-    fun globalScaleDensityFlow(): Flow<Float> = preferences.data.map {
-        it[globalScaleDensity] ?: 1.0f
+    fun globalScaleDensityFlow(): Flow<Float?> = preferences.data.map { prefs ->
+        if (prefs[globalScaleDensityCustomized] == true) prefs[globalScaleDensity] else null
     }
 
     suspend fun setGlobalScaleDensity(density: Float) {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
                 preferences[globalScaleDensity] = density
+                preferences[globalScaleDensityCustomized] = true
             }
         }
     }

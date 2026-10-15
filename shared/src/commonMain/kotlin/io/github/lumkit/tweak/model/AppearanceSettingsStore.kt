@@ -57,12 +57,12 @@ object AppearanceSettingsStore {
             initialValue = false,
         )
 
-    val globalScaleDensity: StateFlow<Float> = TweakDataStore.globalScaleDensityFlow()
+    val globalScaleDensity: StateFlow<Float?> = TweakDataStore.globalScaleDensityFlow()
         .distinctUntilChanged()
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
-            initialValue = 1.0f,
+            initialValue = null,
         )
 
     fun setHideInBackground(enabled: Boolean) {
