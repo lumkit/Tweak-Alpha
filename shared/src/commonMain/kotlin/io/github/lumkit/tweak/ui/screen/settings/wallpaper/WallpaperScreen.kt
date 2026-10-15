@@ -1,10 +1,13 @@
 package io.github.lumkit.tweak.ui.screen.settings.wallpaper
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +42,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +52,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -60,6 +66,7 @@ import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.component.WallpaperLayer
 import io.github.lumkit.tweak.common.component.rememberScreenCornerRadius
 import io.github.lumkit.tweak.common.utils.formatDateTime
+import io.github.lumkit.tweak.model.WallpaperHistoryEntry
 import io.github.lumkit.tweak.model.rememberOpenGallery
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MAX
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MIN
@@ -97,6 +104,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_choose_wallpaper
 import tweak_alpha.shared.generated.resources.text_choose_wallpaper_file
+import tweak_alpha.shared.generated.resources.text_dialog_confirm
 import tweak_alpha.shared.generated.resources.text_go_back
 import tweak_alpha.shared.generated.resources.text_use_sys_wp
 import tweak_alpha.shared.generated.resources.text_wallpaper
@@ -106,6 +114,8 @@ import tweak_alpha.shared.generated.resources.text_wallpaper_dim
 import tweak_alpha.shared.generated.resources.text_wallpaper_enabled
 import tweak_alpha.shared.generated.resources.text_wallpaper_enabled_summary
 import tweak_alpha.shared.generated.resources.text_wallpaper_history
+import tweak_alpha.shared.generated.resources.text_wallpaper_history_delete
+import tweak_alpha.shared.generated.resources.text_wallpaper_history_delete_summary
 import tweak_alpha.shared.generated.resources.text_wallpaper_history_empty
 import tweak_alpha.shared.generated.resources.text_wallpaper_import_failed
 import tweak_alpha.shared.generated.resources.text_wallpaper_missing
@@ -115,6 +125,8 @@ import tweak_alpha.shared.generated.resources.text_wallpaper_system_failed
 import tweak_alpha.shared.generated.resources.text_wallpaper_unsaved
 import androidx.compose.ui.graphics.Color
 import io.github.lumkit.tweak.common.component.LocalBackdrop
+import io.github.lumkit.tweak.common.component.LocalWallpaperBackdrop
+import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 
 @Composable
 fun WallpaperScreen(wallpaper: Screen.Wallpaper) {
@@ -247,7 +259,8 @@ private fun WallpaperPreview(viewModel: WallpaperViewModel) {
     )
     val radius = remember(screenCornerRadius, density, windowInfo, previewWidth) {
         with(density) {
-            val radius = (screenCornerRadius * previewWidth.roundToPx() / windowInfo.containerSize.width).toDp()
+            val radius =
+                (screenCornerRadius * previewWidth.roundToPx() / windowInfo.containerSize.width).toDp()
             max(4.dp, radius)
         }
     }
@@ -271,13 +284,86 @@ private fun WallpaperPreview(viewModel: WallpaperViewModel) {
                 )
                 .background(MiuixTheme.colorScheme.surfaceContainer)
         ) {
-            WallpaperLayer(
-                path = draft.path,
-                alpha = draft.alpha,
-                blur = draft.blur,
-                dim = draft.dim,
+            val backdrop = rememberLayerBackdropColor()
+
+            CompositionLocalProvider(
+                LocalWallpaperBackdrop provides backdrop,
+            ) {
+                WallpaperLayer(
+                    path = draft.path,
+                    alpha = draft.alpha,
+                    blur = draft.blur,
+                    dim = draft.dim,
+                    modifier = Modifier.fillMaxSize()
+                        .layerBackdrop(backdrop),
+                )
+
+                PreviewGrid(radius)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewGrid(radius: Dp) {
+    var show by remember { mutableStateOf(true) }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (show) {
+            1f
+        } else {
+            0f
+        },
+        animationSpec = tween(durationMillis = 1000)
+    )
+    val glass = rememberWallpaperGlass(
+        color = MiuixTheme.colorScheme.surfaceContainer.copy(.9f),
+        shape = Capsule().copy(cornerRadius = 8.dp)
+    )
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .clickable(
+                indication = null,
+                interactionSource = null,
+            ) {
+                show = !show
+            }
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(alpha)
+                .padding(vertical = radius + 16.dp, horizontal = 16.dp),
+        ) {
+            val columns = 4
+            val rows = 7
+            val gap = 8.dp
+            val side = min(
+                (maxWidth - gap * (columns - 1)) / columns,
+                (maxHeight - gap * (rows - 1)) / rows,
+            ).coerceAtLeast(0.dp)
+            Column(
                 modifier = Modifier.fillMaxSize(),
-            )
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                repeat(rows) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        repeat(columns) {
+                            Card(
+                                modifier = Modifier
+                                    .size(side)
+                                    .then(glass.modifier),
+                                colors = CardDefaults.defaultColors(color = glass.color),
+                                cornerRadius = 8.dp,
+                            ) {}
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -298,14 +384,19 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     var showHistory by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<WallpaperHistoryEntry?>(null) }
+    var sliderBlur by remember(draft.blur) { mutableStateOf(draft.blur) }
     val importFailed = stringResource(Res.string.text_wallpaper_import_failed)
     val systemFailed = stringResource(Res.string.text_wallpaper_system_failed)
     val missing = stringResource(Res.string.text_wallpaper_missing)
     val chooseFile = stringResource(Res.string.text_choose_wallpaper_file)
     val useSystemWallpaper = stringResource(Res.string.text_use_sys_wp)
 
+    val openCrop = rememberWallpaperCropLauncher { path ->
+        viewModel.useCroppedWallpaper(path)
+    }
     val openGallery = rememberOpenGallery { uri ->
-        viewModel.importGallery(uri)
+        viewModel.stageGallery(uri, openCrop::launch)
     }
 
     LaunchedEffect(viewModel) {
@@ -363,12 +454,13 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
             },
         )
         SliderPreference(
-            value = draft.blur,
-            onValueChange = viewModel::setBlur,
+            value = sliderBlur,
+            onValueChange = { sliderBlur = it },
+            onValueChangeFinished = { viewModel.setBlur(sliderBlur) },
             title = stringResource(Res.string.text_wallpaper_blur),
             valueRange = WALLPAPER_BLUR_MIN..WALLPAPER_BLUR_MAX,
             endActions = {
-                Text(text = "${(draft.blur * 100).toInt()}%")
+                Text(text = "${(sliderBlur * 100).toInt()}%")
             },
         )
         SliderPreference(
@@ -455,9 +547,30 @@ private fun WallpaperControls(viewModel: WallpaperViewModel) {
                                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             )
                         }
+                        IconButton(
+                            onClick = { pendingDelete = entry },
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Close,
+                                contentDescription = stringResource(Res.string.text_wallpaper_history_delete),
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    AlertDialog(
+        show = pendingDelete != null,
+        title = stringResource(Res.string.text_wallpaper_history_delete),
+        summary = stringResource(Res.string.text_wallpaper_history_delete_summary),
+        confirmText = stringResource(Res.string.text_dialog_confirm),
+        onDismissRequest = { pendingDelete = null },
+        onConfirm = {
+            pendingDelete?.let(viewModel::deleteHistory)
+            pendingDelete = null
+        },
+        onCancel = { pendingDelete = null },
+    )
 }

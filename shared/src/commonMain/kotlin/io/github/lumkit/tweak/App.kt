@@ -51,6 +51,7 @@ import io.github.lumkit.tweak.ui.screen.main.MainScreen
 import io.github.lumkit.tweak.ui.screen.processManager.ProcessManagerContent
 import io.github.lumkit.tweak.ui.screen.settings.OpenSourceScreen
 import io.github.lumkit.tweak.ui.screen.settings.SpecialThanksScreen
+import io.github.lumkit.tweak.ui.screen.settings.wallpaper.WallpaperCropScreen
 import io.github.lumkit.tweak.ui.screen.settings.wallpaper.WallpaperScreen
 import io.github.lumkit.tweak.ui.screen.splash.SplashScreen
 import io.github.lumkit.tweak.common.component.WallpaperScaffold
@@ -219,6 +220,10 @@ private fun AppRoute(
 
             entry<Screen.Wallpaper> {
                 WallpaperScreen(it)
+            }
+
+            entry<Screen.WallpaperCrop> {
+                WallpaperCropScreen(it)
             }
         }
     }

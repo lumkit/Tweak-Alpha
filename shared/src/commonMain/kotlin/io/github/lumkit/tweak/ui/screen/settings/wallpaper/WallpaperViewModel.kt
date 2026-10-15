@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -86,7 +87,13 @@ class WallpaperViewModel : BaseViewModel() {
                 dim = TweakDataStore.wallpaperDimFlow().first(),
                 enabled = TweakDataStore.wallpaperEnabledFlow().first(),
             )
-            _session.value = WallpaperSession(saved, saved)
+            _session.update { current ->
+                if (current.saved == initialEdit && current.draft == initialEdit) {
+                    WallpaperSession(saved, saved)
+                } else {
+                    current.copy(saved = saved)
+                }
+            }
         }
     }
 
@@ -98,9 +105,28 @@ class WallpaperViewModel : BaseViewModel() {
 
     fun setEnabled(enabled: Boolean) = updateDraft { it.copy(enabled = enabled) }
 
-    fun importGallery(uri: String) {
-        import(WallpaperNotice.ImportFailed) {
-            copyGalleryWallpaper(uri, System.currentTimeMillis())
+    fun stageGallery(uri: String, onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            if (!importLock.tryLock()) return@launch
+            _busy.value = true
+            try {
+                onReady(copyGalleryWallpaper(uri, System.currentTimeMillis()))
+            } catch (_: Throwable) {
+                _notice.emit(WallpaperNotice.ImportFailed)
+            } finally {
+                _busy.value = false
+                importLock.unlock()
+            }
+        }
+    }
+
+    fun useCroppedWallpaper(path: String) {
+        viewModelScope.launch {
+            if (!wallpaperFileExists(path)) {
+                _notice.emit(WallpaperNotice.Missing)
+                return@launch
+            }
+            replaceDraftPath(path)
         }
     }
 
@@ -117,6 +143,25 @@ class WallpaperViewModel : BaseViewModel() {
                 return@launch
             }
             replaceDraftPath(entry.path)
+        }
+    }
+
+    fun deleteHistory(entry: WallpaperHistoryEntry) {
+        viewModelScope.launch {
+            val history = TweakDataStore.wallpaperHistoryFlow().first()
+                .filterNot { it.path == entry.path }
+            val clearSaved = _session.value.saved.path == entry.path
+            TweakDataStore.saveWallpaperHistory(history, clearBackground = clearSaved)
+            _session.update { current ->
+                current.copy(
+                    saved = if (current.saved.path == entry.path) current.saved.copy(path = null) else current.saved,
+                    draft = if (current.draft.path == entry.path) current.draft.copy(path = null) else current.draft,
+                )
+            }
+            val current = _session.value
+            if (current.saved.path != entry.path && current.draft.path != entry.path) {
+                deletePrivateWallpaper(entry.path)
+            }
         }
     }
 

@@ -597,10 +597,15 @@
     <string name="text_wallpaper_dim">壁纸压暗</string>
     <string name="text_wallpaper_history">历史壁纸</string>
     <string name="text_wallpaper_history_empty">还没有历史壁纸</string>
+    <string name="text_wallpaper_history_delete">删除历史壁纸</string>
+    <string name="text_wallpaper_history_delete_summary">确定要删除这张历史壁纸吗？删除后无法恢复。</string>
     <string name="text_wallpaper_import_failed">无法读取所选图片</string>
     <string name="text_wallpaper_system_failed">无法读取系统壁纸</string>
     <string name="text_wallpaper_missing">壁纸文件已不存在</string>
     <string name="text_wallpaper_save">保存</string>
     <string name="text_wallpaper_discard">不保存</string>
     <string name="text_wallpaper_unsaved">壁纸已修改，退出前要保存吗？</string>
+    <string name="text_wallpaper_crop">裁剪壁纸</string>
+    <string name="text_wallpaper_cropping">正在裁剪</string>
+    <string name="text_wallpaper_crop_failed">无法裁剪图片</string>
 </resources>

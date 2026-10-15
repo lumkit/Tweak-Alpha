@@ -87,4 +87,10 @@ sealed class Screen: NavKey {
 
     @Serializable
     data object Wallpaper: Screen()
+
+    @Serializable
+    data class WallpaperCrop(
+        val requestId: String,
+        val source: String,
+    ) : Screen()
 }

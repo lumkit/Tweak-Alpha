@@ -233,6 +233,19 @@ object TweakDataStore {
         }
     }
 
+    suspend fun saveWallpaperHistory(
+        history: List<WallpaperHistoryEntry>,
+        clearBackground: Boolean,
+    ) {
+        val encoded = encodeWallpaperHistory(history)
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[wallpaperHistory] = encoded
+                if (clearBackground) preferences.remove(backgroundImagePath)
+            }
+        }
+    }
+
     fun enableFloatNavigationBarFlow(): Flow<Boolean> = preferences.data.map {
         it[enableFloatNavigationBar] ?: true
     }
