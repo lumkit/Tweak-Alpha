@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,20 +21,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.shapes.Capsule
 import com.kyant.shapes.Rectangle
 import com.kyant.shapes.copy
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.logE
 import io.github.lumkit.tweak.common.utils.openUrl
-import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -44,7 +46,6 @@ import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_go_back
 import tweak_alpha.shared.generated.resources.text_special_thanks
 import tweak_alpha.shared.generated.resources.text_special_thanks_contact
-import androidx.compose.ui.graphics.Color
 
 @Composable
 fun SpecialThanksScreen(
@@ -83,9 +84,9 @@ fun SpecialThanksScreen(
                     .overScrollVertical()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(
-                    start = it.calculateStartPadding(direction),
-                    top = it.calculateTopPadding(),
-                    end = it.calculateEndPadding(direction),
+                    start = it.calculateStartPadding(direction) + 16.dp,
+                    top = it.calculateTopPadding() + 16.dp,
+                    end = it.calculateEndPadding(direction) + 16.dp,
                     bottom = it.calculateBottomPadding() + 16.dp
                 ),
             ) {
@@ -95,38 +96,47 @@ fun SpecialThanksScreen(
                     } else {
                         ""
                     }
-                    ArrowPreference(
-                        title = bean.nickname,
-                        summary = buildString {
-                            if (bean.contribution.isNotBlank()) {
-                                append(bean.contribution)
-                            }
-                            if (contactLine.isNotBlank()) {
-                                if (isNotEmpty()) append('\n')
-                                append(contactLine)
-                            }
-                        },
-                        startAction = {
-                            AsyncImage(
-                                model = bean.avatarUrl,
-                                contentDescription = bean.nickname,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(Rectangle.copy(cornerRadius = 12.dp))
-                                    .border(.75.dp, shape = Rectangle.copy(cornerRadius = 12.dp), color = MiuixTheme.colorScheme.dividerLine),
-                                onError = { state ->
-                                    logE(
-                                        "avatar load failed url=${bean.avatarUrl}: ${state.result.throwable.message}",
-                                        state.result.throwable,
-                                    )
-                                },
-                            )
-                        },
-                        onClick = {
-                            openContributorContact(bean.contact)
-                        },
-                    )
+                    val glass = rememberWallpaperGlass()
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth().then(glass.modifier),
+                        colors = CardDefaults.defaultColors(
+                            color = glass.color,
+                        )
+                    ) {
+                        ArrowPreference(
+                            title = bean.nickname,
+                            summary = buildString {
+                                if (bean.contribution.isNotBlank()) {
+                                    append(bean.contribution)
+                                }
+                                if (contactLine.isNotBlank()) {
+                                    if (isNotEmpty()) append('\n')
+                                    append(contactLine)
+                                }
+                            },
+                            startAction = {
+                                AsyncImage(
+                                    model = bean.avatarUrl,
+                                    contentDescription = bean.nickname,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(Rectangle.copy(cornerRadius = 12.dp))
+                                        .border(.75.dp, shape = Rectangle.copy(cornerRadius = 12.dp), color = MiuixTheme.colorScheme.dividerLine),
+                                    onError = { state ->
+                                        logE(
+                                            "avatar load failed url=${bean.avatarUrl}: ${state.result.throwable.message}",
+                                            state.result.throwable,
+                                        )
+                                    },
+                                )
+                            },
+                            onClick = {
+                                openContributorContact(bean.contact)
+                            },
+                        )
+                    }
                 }
             }
         }
