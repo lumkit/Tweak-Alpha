@@ -12,6 +12,11 @@ import io.github.lumkit.tweak.common.daemon.BatteryRecordDaemonConfig
 import io.github.lumkit.tweak.common.database.battery.BatteryRecordDefaults
 import io.github.lumkit.tweak.model.BatteryDisplayType
 import io.github.lumkit.tweak.model.RuntimeMode
+import io.github.lumkit.tweak.model.WallpaperHistoryEntry
+import io.github.lumkit.tweak.model.WALLPAPER_BLUR_DEFAULT
+import io.github.lumkit.tweak.model.decodeWallpaperHistory
+import io.github.lumkit.tweak.model.encodeWallpaperHistory
+import io.github.lumkit.tweak.model.normalizeStoredWallpaperBlur
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -39,6 +44,11 @@ object TweakDataStore {
     // 主题相关
     private val themeModeKey = intPreferencesKey("theme_mode")
     private val backgroundImagePath = stringPreferencesKey("background_image_path")
+    private val wallpaperAlpha = floatPreferencesKey("wallpaper_alpha")
+    private val wallpaperBlur = floatPreferencesKey("wallpaper_blur")
+    private val wallpaperDim = floatPreferencesKey("wallpaper_dim")
+    private val wallpaperEnabled = booleanPreferencesKey("wallpaper_enabled")
+    private val wallpaperHistory = stringPreferencesKey("wallpaper_history")
     // 是否启用悬浮导航栏
     private val enableFloatNavigationBar = booleanPreferencesKey("enable_float_navigation_bar")
     // 是否启用全局模糊效果
@@ -144,6 +154,81 @@ object TweakDataStore {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
                 preferences[backgroundImagePath] = path
+            }
+        }
+    }
+
+    fun wallpaperAlphaFlow(): Flow<Float> = preferences.data.map {
+        it[wallpaperAlpha] ?: 1f
+    }
+
+    fun wallpaperBlurFlow(): Flow<Float> = preferences.data.map {
+        it[wallpaperBlur]?.let(::normalizeStoredWallpaperBlur) ?: WALLPAPER_BLUR_DEFAULT
+    }
+
+    fun wallpaperDimFlow(): Flow<Float> = preferences.data.map {
+        it[wallpaperDim] ?: 0f
+    }
+
+    fun wallpaperEnabledFlow(): Flow<Boolean> = preferences.data.map {
+        it[wallpaperEnabled] ?: true
+    }
+
+    fun wallpaperHistoryFlow(): Flow<List<WallpaperHistoryEntry>> = preferences.data.map {
+        decodeWallpaperHistory(it[wallpaperHistory])
+    }
+
+    suspend fun setWallpaperAlpha(alpha: Float) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[wallpaperAlpha] = alpha
+            }
+        }
+    }
+
+    suspend fun setWallpaperBlur(blur: Float) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[wallpaperBlur] = blur
+            }
+        }
+    }
+
+    suspend fun setWallpaperDim(dim: Float) {
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[wallpaperDim] = dim
+            }
+        }
+    }
+
+    suspend fun saveWallpaper(
+        path: String?,
+        alpha: Float,
+        blur: Float,
+        dim: Float,
+        enabled: Boolean,
+        history: List<WallpaperHistoryEntry>?,
+    ) {
+        val encodedHistory = history?.let(::encodeWallpaperHistory)
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                if (path != null) preferences[backgroundImagePath] = path
+                preferences[wallpaperAlpha] = alpha
+                preferences[wallpaperBlur] = blur
+                preferences[wallpaperDim] = dim
+                preferences[wallpaperEnabled] = enabled
+                if (encodedHistory != null) preferences[wallpaperHistory] = encodedHistory
+            }
+        }
+    }
+
+    suspend fun setWallpaperSelection(path: String, history: List<WallpaperHistoryEntry>) {
+        val encoded = encodeWallpaperHistory(history)
+        preferences.updateData {
+            it.toMutablePreferences().also { preferences ->
+                preferences[backgroundImagePath] = path
+                preferences[wallpaperHistory] = encoded
             }
         }
     }

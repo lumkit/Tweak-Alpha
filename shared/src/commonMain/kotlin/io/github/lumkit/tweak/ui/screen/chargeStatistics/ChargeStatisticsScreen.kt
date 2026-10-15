@@ -68,6 +68,7 @@ import io.github.lumkit.tweak.common.component.LineChartAxisType
 import io.github.lumkit.tweak.common.component.LineChartData
 import io.github.lumkit.tweak.common.component.LineChartXAxisData
 import io.github.lumkit.tweak.common.component.LintCurveChart
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmoothLineChart
 import io.github.lumkit.tweak.common.component.TopBar
@@ -77,7 +78,6 @@ import io.github.lumkit.tweak.common.utils.formatElapsedTime
 import io.github.lumkit.tweak.common.utils.formatPower
 import io.github.lumkit.tweak.common.utils.formatVoltage
 import io.github.lumkit.tweak.common.database.battery.BatteryLogSyncSignals
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -101,7 +101,7 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -185,7 +185,6 @@ fun ChargeStatisticsScreen(
     val navigator = LocalNavigator.current
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val nativeDaemonPrompt by viewModel.chargeHistoryNativeDaemonPrompt.collectAsStateWithLifecycle()
     var nativeDaemonEnabling by remember { mutableStateOf(false) }
     val batteryLogSyncing by BatteryLogSyncSignals.syncing.collectAsStateWithLifecycle()
@@ -274,8 +273,9 @@ fun ChargeStatisticsScreen(
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_charge_statistics),
                     scrollBehavior = scrollBehavior,
@@ -293,8 +293,8 @@ fun ChargeStatisticsScreen(
                     }
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier
                     .layerBackdrop(backdrop)

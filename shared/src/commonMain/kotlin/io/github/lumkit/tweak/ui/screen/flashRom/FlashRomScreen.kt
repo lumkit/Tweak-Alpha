@@ -44,7 +44,7 @@ import io.github.lumkit.tweak.common.feature.FastbootManager
 import io.github.lumkit.tweak.common.feature.LineFlashBehavior
 import io.github.lumkit.tweak.common.feature.LineFlashScript
 import io.github.lumkit.tweak.common.feature.commitStartLineFlash
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -72,7 +72,7 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
@@ -174,6 +174,7 @@ import tweak_alpha.shared.generated.resources.text_set_target_fastboot_device
 import tweak_alpha.shared.generated.resources.text_usb_permission_required
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot_confirm
+import androidx.compose.ui.graphics.Color
 
 internal val FlashRomProvider = object : FeatureProvider {
     override val feature: Feature
@@ -204,7 +205,6 @@ private fun FlashRomScreen(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
 
@@ -218,8 +218,9 @@ private fun FlashRomScreen(
     var showImageConfirm by remember { mutableStateOf(false) }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_line_flash_rom),
                     scrollBehavior = scrollBehavior,
@@ -235,9 +236,9 @@ private fun FlashRomScreen(
                     actions = { Actions(viewModel) },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbarPosition = ToolbarPosition.BottomEnd,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     modifier = Modifier.layerBackdrop(backdrop)

@@ -56,7 +56,7 @@ import io.github.lumkit.tweak.common.feature.isPartitionImagePath
 import io.github.lumkit.tweak.common.feature.listBlockPartitions
 import io.github.lumkit.tweak.common.feature.loadPartitionDeviceInfo
 import io.github.lumkit.tweak.common.utils.TweakDataStore
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -78,7 +78,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -233,7 +233,6 @@ private fun PartitionManagerScreen(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
     val snackbarHostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
@@ -271,8 +270,9 @@ private fun PartitionManagerScreen(
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_partition_manager),
                     scrollBehavior = scrollBehavior,
@@ -287,9 +287,9 @@ private fun PartitionManagerScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbarPosition = ToolbarPosition.BottomEnd,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             Column(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)

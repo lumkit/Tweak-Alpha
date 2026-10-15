@@ -28,13 +28,13 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.logE
 import io.github.lumkit.tweak.common.utils.openUrl
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -44,6 +44,7 @@ import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_go_back
 import tweak_alpha.shared.generated.resources.text_special_thanks
 import tweak_alpha.shared.generated.resources.text_special_thanks_contact
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun SpecialThanksScreen(
@@ -53,11 +54,11 @@ fun SpecialThanksScreen(
     val navigator = LocalNavigator.current
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_special_thanks),
                     scrollBehavior = scrollBehavior,
@@ -74,8 +75,8 @@ fun SpecialThanksScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) {
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .fillMaxSize()

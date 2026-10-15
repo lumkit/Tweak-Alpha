@@ -30,6 +30,7 @@ fun TopBar(
     subTitle: String = "",
     scrollBehavior: ScrollBehavior,
     backdrop: Backdrop,
+    transparentBackground: Boolean = false,
     navigationIcon: @Composable (() -> Unit) = {},
     actions: @Composable (RowScope.() -> Unit) = {},
 ) {
@@ -55,7 +56,7 @@ fun TopBar(
         largeTitle = largeTitle,
         subtitle = subTitle,
         scrollBehavior = scrollBehavior,
-        color = if (advancedBackdropEffectSupported) {
+        color = if (advancedBackdropEffectSupported || transparentBackground) {
             Color.Transparent
         } else {
             background

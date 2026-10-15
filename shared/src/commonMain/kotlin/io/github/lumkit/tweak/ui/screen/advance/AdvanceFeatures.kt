@@ -32,7 +32,6 @@ import com.kyant.shapes.Capsule
 import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -43,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -56,6 +55,8 @@ import tweak_alpha.shared.generated.resources.text_advance_feature
 import tweak_alpha.shared.generated.resources.text_advance_feature_description
 import tweak_alpha.shared.generated.resources.text_feature_rule_description_update_sys
 import tweak_alpha.shared.generated.resources.text_go_back
+import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 internal val AdvanceFeaturesProvider = object : FeatureProvider {
     override val feature: Feature
@@ -86,14 +87,14 @@ private fun AdvanceFeaturesScreen(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
 
     val featureItems by viewModel.featuresState.collectAsStateWithLifecycle()
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_advance_feature),
                     scrollBehavior = scrollBehavior,
@@ -108,9 +109,9 @@ private fun AdvanceFeaturesScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbarPosition = ToolbarPosition.BottomEnd,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)

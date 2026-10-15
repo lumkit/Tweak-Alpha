@@ -35,7 +35,7 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmoothLineChart
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.formatElapsedTime
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
@@ -69,7 +69,6 @@ fun FpsRecordThreadsScreen(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val chartColor = MiuixTheme.colorScheme.primary.copy(alpha = .75f)
@@ -98,8 +97,9 @@ fun FpsRecordThreadsScreen(
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_fps_record_thread_loads),
                     subTitle = listOfNotNull(
@@ -118,9 +118,9 @@ fun FpsRecordThreadsScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbarPosition = ToolbarPosition.BottomEnd,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier
                     .layerBackdrop(backdrop)

@@ -59,7 +59,7 @@ import io.github.lumkit.tweak.common.feature.listSlotPartitions
 import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.documentFile
 import io.github.lumkit.tweak.common.utils.formatMemorySize
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -84,7 +84,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -126,6 +126,7 @@ import tweak_alpha.shared.generated.resources.text_update_reset
 import tweak_alpha.shared.generated.resources.text_update_resume
 import tweak_alpha.shared.generated.resources.text_update_status
 import tweak_alpha.shared.generated.resources.text_update_suspend
+import androidx.compose.ui.graphics.Color
 
 internal val UpdateSystemProvider = object : FeatureProvider {
     override val feature: Feature
@@ -167,7 +168,6 @@ data class MoreOption(
 fun UpdateSystemScreen() {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
     val hostState = LocalSnackBarHostState.current
@@ -273,8 +273,9 @@ fun UpdateSystemScreen() {
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_feature_update_system),
                     scrollBehavior = scrollBehavior,
@@ -327,8 +328,8 @@ fun UpdateSystemScreen() {
                     }
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) {
+            val backdrop = LocalBackdrop.current
             var buttonHeight by remember { mutableStateOf(0.dp) }
             val selectedRom by UpdateEngineViewModel.selectedRom.collectAsStateWithLifecycle()
 

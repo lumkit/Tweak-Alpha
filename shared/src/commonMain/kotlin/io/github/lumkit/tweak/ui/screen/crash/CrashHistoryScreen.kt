@@ -35,7 +35,6 @@ import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.crash.CrashLogEntry
 import io.github.lumkit.tweak.common.crash.CrashLogSource
 import io.github.lumkit.tweak.common.utils.formatDateTime
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import org.jetbrains.compose.resources.stringResource
@@ -43,7 +42,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -57,6 +56,8 @@ import tweak_alpha.shared.generated.resources.text_crash_source_client
 import tweak_alpha.shared.generated.resources.text_crash_source_daemon
 import tweak_alpha.shared.generated.resources.text_crash_source_feature
 import tweak_alpha.shared.generated.resources.text_go_back
+import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 @Composable
 fun CrashHistoryScreen(
@@ -67,11 +68,11 @@ fun CrashHistoryScreen(
     val navigator = LocalNavigator.current
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_crash_history),
                     scrollBehavior = scrollBehavior,
@@ -86,8 +87,8 @@ fun CrashHistoryScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier
                     .layerBackdrop(backdrop)

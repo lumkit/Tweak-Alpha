@@ -93,7 +93,6 @@ import io.github.lumkit.tweak.common.utils.AppState
 import io.github.lumkit.tweak.common.utils.AppsHelper
 import io.github.lumkit.tweak.common.utils.formatDateTime
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -119,7 +118,7 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -199,6 +198,8 @@ import tweak_alpha.shared.generated.resources.text_unable_app
 import tweak_alpha.shared.generated.resources.text_unabled_apps
 import tweak_alpha.shared.generated.resources.text_uninstalled_system_apps
 import tweak_alpha.shared.generated.resources.text_user_apps
+import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 internal val AppManagerProvider = object : FeatureProvider {
     override val feature: Feature
@@ -234,7 +235,6 @@ private fun AppManagerContent(
     var topHeight by remember { mutableStateOf(0.dp) }
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val pages = remember(viewModel) {
         listOf(
             AppPage(
@@ -323,8 +323,9 @@ private fun AppManagerContent(
     ExtractApkProgressDialog()
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 AppManagerTopBar(
                     viewModel = viewModel,
                     title = stringResource(Res.string.text_app_manager),
@@ -346,8 +347,9 @@ private fun AppManagerContent(
                 }
             },
             floatingToolbarPosition = ToolbarPosition.BottomCenter,
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { paddingValues ->
+
+            val backdrop = LocalBackdrop.current
 
             val listPaddingValues =
                 remember(bottomToolBarHeight, paddingValues, direction, topHeight) {

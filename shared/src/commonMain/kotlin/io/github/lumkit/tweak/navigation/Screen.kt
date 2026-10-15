@@ -84,4 +84,7 @@ sealed class Screen: NavKey {
     /** 客户端与守护进程的历史崩溃文件。 */
     @Serializable
     data object CrashHistory : Screen()
+
+    @Serializable
+    data object Wallpaper: Screen()
 }

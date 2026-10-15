@@ -17,7 +17,6 @@ import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.utils.Files
 import io.github.lumkit.tweak.common.utils.copyTextToClipboard
 import io.github.lumkit.tweak.common.utils.getOrNull
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import kotlinx.coroutines.launch
@@ -25,7 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -36,13 +35,14 @@ import tweak_alpha.shared.generated.resources.text_crash_copy
 import tweak_alpha.shared.generated.resources.text_crash_copy_success
 import tweak_alpha.shared.generated.resources.text_crash_detail
 import tweak_alpha.shared.generated.resources.text_go_back
+import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 @Composable
 fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
     val path = remember(detail) { detail.path }
 
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val snackbarHostState = LocalSnackBarHostState.current
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
@@ -60,8 +60,9 @@ fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 SmallTopAppBar(
                     title = stringResource(Res.string.text_crash_detail),
                     scrollBehavior = scrollBehavior,
@@ -100,7 +101,6 @@ fun CrashHistoryDetailScreen(detail: Screen.CrashDetail) {
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
 
             Editor(

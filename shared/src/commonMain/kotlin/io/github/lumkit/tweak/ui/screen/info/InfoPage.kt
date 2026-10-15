@@ -59,19 +59,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.shapes.Rectangle
 import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.CategoryCard
 import io.github.lumkit.tweak.common.component.ChartState
 import io.github.lumkit.tweak.common.component.LintStackChart
-import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.component.rememberChartState
 import io.github.lumkit.tweak.common.utils.isInfoPageSectionVisible
 import io.github.lumkit.tweak.common.utils.animatedColorAsBattery
 import io.github.lumkit.tweak.common.utils.animatedColorAsUsed
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -84,9 +81,8 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -94,7 +90,6 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.ic_process_linux
-import tweak_alpha.shared.generated.resources.nav_home
 import tweak_alpha.shared.generated.resources.text_battery
 import tweak_alpha.shared.generated.resources.text_cpu_state
 import tweak_alpha.shared.generated.resources.text_gpu_state
@@ -132,6 +127,8 @@ private enum class InfoPageSection(val key: String) {
 
 @Composable
 fun InfoPage(
+    contentPadding: PaddingValues,
+    scrollBehavior: ScrollBehavior,
     viewModel: DeviceInfoViewModel = viewModel { DeviceInfoViewModel() },
 ) {
     val loadState by viewModel.loadingState.collectAsStateWithLifecycle()
@@ -141,8 +138,6 @@ fun InfoPage(
         sectionOrder.filter { isInfoPageSectionVisible(it, enabledCards) }
     }
     val direction = LocalLayoutDirection.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val backdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
     val navigator = LocalNavigator.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -161,57 +156,44 @@ fun InfoPage(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        Scaffold(
-            topBar = {
-                TopBar(
-                    title = stringResource(Res.string.nav_home),
-                    scrollBehavior = scrollBehavior,
-                    backdrop = backdrop,
-                    actions = {
-                        PowerMenu()
+        val padding = remember(contentPadding, direction) {
+            PaddingValues(
+                start = contentPadding.calculateLeftPadding(direction),
+                end = contentPadding.calculateRightPadding(direction),
+            )
+        }
+
+        val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
+        val navBarBottomPadding by animateDpAsState(
+            targetValue = if (enabledFloatNavBar) {
+                28.dp
+            } else {
+                16.dp
+            }
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .overScrollVertical()
+                .then(
+                    if (overlayAlpha > 0f) {
+                        Modifier.blur(24.dp * overlayAlpha)
+                    } else {
+                        Modifier
                     }
                 )
-            },
-            containerColor = MiuixTheme.colorScheme.surface,
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = lazyListState,
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val padding = remember(it) {
-                PaddingValues(
-                    start = it.calculateLeftPadding(direction),
-                    end = it.calculateRightPadding(direction),
-                )
-            }
-
-            val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
-            val navBarBottomPadding by animateDpAsState(
-                targetValue = if (enabledFloatNavBar) {
-                    28.dp
-                } else {
-                    16.dp
-                }
-            )
-
-            LazyColumn(
-                modifier = Modifier.layerBackdrop(backdrop)
-                    .padding(padding)
-                    .fillMaxSize()
-                    .overScrollVertical()
-                    .then(
-                        if (overlayAlpha > 0f) {
-                            Modifier.blur(24.dp * overlayAlpha)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                state = lazyListState,
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = it.calculateTopPadding() + 16.dp,
-                    bottom = it.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
                 items(
                     items = visibleSections,
                     key = { it },
@@ -272,7 +254,6 @@ fun InfoPage(
                     }
                 }
             }
-        }
 
         if (overlayAlpha > 0f) {
             Box(

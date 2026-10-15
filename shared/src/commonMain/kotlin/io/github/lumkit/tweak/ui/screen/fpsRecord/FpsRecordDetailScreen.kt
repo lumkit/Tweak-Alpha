@@ -63,7 +63,7 @@ import io.github.lumkit.tweak.common.database.fps.table.FpsRecordDetailAggregate
 import io.github.lumkit.tweak.common.utils.CpuFrequencyUtil
 import io.github.lumkit.tweak.common.utils.formatElapsedTime
 import io.github.lumkit.tweak.common.utils.formatPower
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +79,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
@@ -135,15 +135,15 @@ fun FpsRecordDetailScreen(
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
 
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val hideDDR by remember(detail) { mutableStateOf(detail?.ddrFreqSamples?.all { it == 0L } == true) }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_fps_recording),
                     subTitle = "${detail?.appName ?: ""} - ${detail?.appPackageName ?: ""}",
@@ -161,9 +161,9 @@ fun FpsRecordDetailScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbarPosition = ToolbarPosition.BottomEnd
         ) {
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)

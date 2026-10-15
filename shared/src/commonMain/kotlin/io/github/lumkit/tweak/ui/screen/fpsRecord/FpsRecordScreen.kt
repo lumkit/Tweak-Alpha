@@ -56,7 +56,7 @@ import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.base.BaseViewModel
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.utils.rememberRequestOverlayPermission
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -77,7 +77,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -113,6 +113,7 @@ import tweak_alpha.shared.generated.resources.text_record_table
 import tweak_alpha.shared.generated.resources.text_record_table_description
 import tweak_alpha.shared.generated.resources.text_recording_avg
 import tweak_alpha.shared.generated.resources.text_recording_duration
+import androidx.compose.ui.graphics.Color
 
 internal val FpsRecordingProvider = object : FeatureProvider {
     override val feature: Feature
@@ -143,7 +144,6 @@ private fun FpsRecordContent() {
     val viewModel = FpsRecordViewModel
     val scrollBehavior = MiuixScrollBehavior()
     val navigator = LocalNavigator.current
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
     val sessionNotes by viewModel.sessionNotes.collectAsStateWithLifecycle()
     val density = LocalDensity.current
@@ -197,8 +197,9 @@ private fun FpsRecordContent() {
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_fps_recording),
                     scrollBehavior = scrollBehavior,
@@ -221,7 +222,6 @@ private fun FpsRecordContent() {
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
             floatingToolbar = {
                 FloatActionBar(
                     actionState = actionState,
@@ -236,6 +236,7 @@ private fun FpsRecordContent() {
             },
             floatingToolbarPosition = ToolbarPosition.BottomEnd
         ) {
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)

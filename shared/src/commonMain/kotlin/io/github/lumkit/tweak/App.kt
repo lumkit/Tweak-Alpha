@@ -51,12 +51,14 @@ import io.github.lumkit.tweak.ui.screen.main.MainScreen
 import io.github.lumkit.tweak.ui.screen.processManager.ProcessManagerContent
 import io.github.lumkit.tweak.ui.screen.settings.OpenSourceScreen
 import io.github.lumkit.tweak.ui.screen.settings.SpecialThanksScreen
+import io.github.lumkit.tweak.ui.screen.settings.wallpaper.WallpaperScreen
 import io.github.lumkit.tweak.ui.screen.splash.SplashScreen
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_battery_log_sync_done
@@ -83,7 +85,6 @@ fun App() {
             ) {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = Color.Transparent,
                     snackbarHost = {
                         SnackbarHost(state = snackbarHostState)
                     }
@@ -214,6 +215,10 @@ private fun AppRoute(
 
             entry<Screen.CrashDetail> {
                 CrashHistoryDetailScreen(it)
+            }
+
+            entry<Screen.Wallpaper> {
+                WallpaperScreen(it)
             }
         }
     }

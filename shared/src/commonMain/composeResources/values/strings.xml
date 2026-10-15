@@ -584,4 +584,23 @@
     <string name="text_partition_notification_title">分区管理</string>
     <string name="text_partition_backup_dir">分区备份目录</string>
     <string name="text_partition_backup_dir_description">备份分区镜像时保存到此文件夹</string>
+
+    <string name="text_wallpaper">壁纸</string>
+    <string name="text_wallpaper_description">设置程序背景</string>
+    <string name="text_choose_wallpaper">选择壁纸</string>
+    <string name="text_choose_wallpaper_file">选择壁纸</string>
+    <string name="text_use_sys_wp">使用系统壁纸</string>
+    <string name="text_wallpaper_enabled">启用自定义背景</string>
+    <string name="text_wallpaper_enabled_summary">关闭后恢复默认背景</string>
+    <string name="text_wallpaper_alpha">壁纸透明度</string>
+    <string name="text_wallpaper_blur">壁纸模糊度</string>
+    <string name="text_wallpaper_dim">壁纸压暗</string>
+    <string name="text_wallpaper_history">历史壁纸</string>
+    <string name="text_wallpaper_history_empty">还没有历史壁纸</string>
+    <string name="text_wallpaper_import_failed">无法读取所选图片</string>
+    <string name="text_wallpaper_system_failed">无法读取系统壁纸</string>
+    <string name="text_wallpaper_missing">壁纸文件已不存在</string>
+    <string name="text_wallpaper_save">保存</string>
+    <string name="text_wallpaper_discard">不保存</string>
+    <string name="text_wallpaper_unsaved">壁纸已修改，退出前要保存吗？</string>
 </resources>

@@ -29,11 +29,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kyant.backdrop.backdrops.layerBackdrop
 import io.github.lumkit.tweak.LocalSnackBarHostState
-import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.logD
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.model.RuntimeMode
@@ -50,8 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
@@ -61,64 +57,52 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
-import tweak_alpha.shared.generated.resources.nav_category
 
 @Composable
-fun FeaturePage() {
+fun FeaturePage(
+    contentPadding: PaddingValues,
+    scrollBehavior: ScrollBehavior,
+) {
     val direction = LocalLayoutDirection.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val providers by FeatureRegistry.providers
     val runtimeMode by RuntimeModeStore.mode.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val hostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
-
-    Scaffold(
-        topBar = {
-            TopBar(
-                title = stringResource(Res.string.nav_category),
-                scrollBehavior = scrollBehavior,
-                backdrop = backdrop,
-            )
-        },
-        containerColor = MiuixTheme.colorScheme.surface,
-    ) {
-        val padding = remember(it) {
-            PaddingValues(
-                start = it.calculateLeftPadding(direction),
-                end = it.calculateRightPadding(direction),
-            )
-        }
-
-        val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
-        val navBarBottomPadding by animateDpAsState(
-            targetValue = if (enabledFloatNavBar) {
-                28.dp
-            } else {
-                16.dp
-            }
+    val padding = remember(contentPadding, direction) {
+        PaddingValues(
+            start = contentPadding.calculateLeftPadding(direction),
+            end = contentPadding.calculateRightPadding(direction),
         )
+    }
 
-        LazyColumn(
-            modifier = Modifier.layerBackdrop(backdrop)
-                .padding(padding)
-                .fillMaxSize()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = it.calculateTopPadding() + 16.dp,
-                bottom = it.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
+    val navBarBottomPadding by animateDpAsState(
+        targetValue = if (enabledFloatNavBar) {
+            28.dp
+        } else {
+            16.dp
+        }
+    )
+
+    LazyColumn(
+        modifier = Modifier
+            .padding(padding)
+            .fillMaxSize()
+            .overScrollVertical()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
             items(providers) { category ->
                 FeatureCategoryItem(category, runtimeMode, hostState, scope, navigator::navigate)
             }
         }
-    }
 }
 
 @Composable

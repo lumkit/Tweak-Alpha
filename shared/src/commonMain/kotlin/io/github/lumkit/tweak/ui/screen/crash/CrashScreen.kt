@@ -29,7 +29,6 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.utils.copyTextToClipboard
 import io.github.lumkit.tweak.common.utils.formatDateTime
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.common.utils.restartApp
 import io.github.lumkit.tweak.model.CrashReport
 import io.github.lumkit.tweak.model.CrashSession
@@ -40,7 +39,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -62,12 +61,13 @@ import tweak_alpha.shared.generated.resources.text_crash_stack_trace
 import tweak_alpha.shared.generated.resources.text_crash_thread
 import tweak_alpha.shared.generated.resources.text_crash_time
 import tweak_alpha.shared.generated.resources.text_crash_version
+import androidx.compose.ui.graphics.Color
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 @Composable
 fun CrashScreen() {
     val report = remember { CrashSession.peek() }
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val snackbarHostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
     val copySuccess = stringResource(Res.string.text_crash_copy_success)
@@ -81,8 +81,9 @@ fun CrashScreen() {
     BackHandler(onBack = ::restartAfterCrash)
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 SmallTopAppBar(
                     title = stringResource(Res.string.text_crash),
                     scrollBehavior = scrollBehavior,
@@ -129,7 +130,6 @@ fun CrashScreen() {
                     }
                 }
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
             if (report == null) {
                 Text(

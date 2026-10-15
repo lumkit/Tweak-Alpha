@@ -40,12 +40,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kyant.backdrop.backdrops.layerBackdrop
 import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.base.BaseViewModel
 import io.github.lumkit.tweak.common.component.Block
 import io.github.lumkit.tweak.common.component.Logo
-import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.database.battery.BatteryRecordDefaults
 import io.github.lumkit.tweak.common.utils.BUILD_VERSION_CODE
 import io.github.lumkit.tweak.common.utils.BUILD_VERSION_NAME
@@ -55,7 +53,6 @@ import io.github.lumkit.tweak.common.utils.isIgnoringBatteryOptimizations
 import io.github.lumkit.tweak.common.utils.jumpToAppInfo
 import io.github.lumkit.tweak.common.utils.logD
 import io.github.lumkit.tweak.common.utils.openUrl
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.common.utils.requestNotificationPermission
 import io.github.lumkit.tweak.common.utils.restartApp
 import io.github.lumkit.tweak.common.utils.trySetIsIgnoringBatteryOptimizations
@@ -81,7 +78,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarResult
@@ -178,20 +176,28 @@ import tweak_alpha.shared.generated.resources.text_theme_monet_system
 import tweak_alpha.shared.generated.resources.text_theme_system
 import tweak_alpha.shared.generated.resources.text_ui_scale
 import tweak_alpha.shared.generated.resources.text_ui_scale_description
+import tweak_alpha.shared.generated.resources.text_wallpaper
+import tweak_alpha.shared.generated.resources.text_wallpaper_description
+import androidx.compose.ui.graphics.Color
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 
 @Preview
 @Composable
 private fun SettingsPagePreview() {
-    SettingsPage()
+    val scrollBehavior = MiuixScrollBehavior()
+    WallpaperScaffold { padding ->
+        SettingsPage(padding, scrollBehavior)
+    }
 }
 
 @Composable
 fun SettingsPage(
+    contentPadding: PaddingValues,
+    scrollBehavior: ScrollBehavior,
     viewModel: SettingsViewModel = viewModel { SettingsViewModel() }
 ) {
     val direction = LocalLayoutDirection.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     var nativeDaemonLoading by remember { mutableStateOf(false) }
     var runtimeModeLoading by remember { mutableStateOf(false) }
 
@@ -236,44 +242,34 @@ fun SettingsPage(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopBar(
-                title = stringResource(Res.string.text_settings),
-                scrollBehavior = scrollBehavior,
-                backdrop = backdrop,
-            )
-        },
-        containerColor = MiuixTheme.colorScheme.surface,
-    ) {
-        val padding = remember(it) {
-            PaddingValues(
-                start = it.calculateLeftPadding(direction),
-                end = it.calculateRightPadding(direction),
-            )
-        }
-
-        val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
-        val navBarBottomPadding by animateDpAsState(
-            targetValue = if (enabledFloatNavBar) {
-                28.dp
-            } else {
-                16.dp
-            }
+    val padding = remember(contentPadding, direction) {
+        PaddingValues(
+            start = contentPadding.calculateLeftPadding(direction),
+            end = contentPadding.calculateRightPadding(direction),
         )
+    }
 
-        LazyColumn(
-            modifier = Modifier.layerBackdrop(backdrop)
-                .padding(padding)
-                .fillMaxSize()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = it.calculateTopPadding() + 16.dp,
-                bottom = it.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
-            ),
+    val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
+    val navBarBottomPadding by animateDpAsState(
+        targetValue = if (enabledFloatNavBar) {
+            28.dp
+        } else {
+            16.dp
+        }
+    )
+
+    LazyColumn(
+        modifier = Modifier
+            .padding(padding)
+            .fillMaxSize()
+            .overScrollVertical()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + NavigationBarHeight + navBarBottomPadding,
+        ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -288,7 +284,6 @@ fun SettingsPage(
                 AboutContent()
             }
         }
-    }
 }
 
 @Composable
@@ -332,6 +327,8 @@ val RuntimeMode.stringResource: StringResource
 
 @Composable
 private fun ThemeContent(viewModel: SettingsViewModel) {
+    val navigator = LocalNavigator.current
+
     SettingsPreferenceGroup(
         modifier = Modifier.fillMaxWidth(),
         title = stringResource(Res.string.text_theme),
@@ -364,6 +361,17 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                 checked = enabled,
                 onCheckedChange = {
                     viewModel.setEnableBlur(it)
+                }
+            )
+        }
+
+        // 壁纸
+        Block {
+            ArrowPreference(
+                title = stringResource(Res.string.text_wallpaper),
+                summary = stringResource(Res.string.text_wallpaper_description),
+                onClick = {
+                    navigator.navigate(Screen.Wallpaper)
                 }
             )
         }

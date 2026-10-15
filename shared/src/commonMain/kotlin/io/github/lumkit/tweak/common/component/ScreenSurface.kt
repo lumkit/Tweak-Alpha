@@ -4,34 +4,37 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import io.github.lumkit.tweak.ThemeViewModel
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
-import io.github.lumkit.tweak.ui.theme.NavigationBarHeight
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.FabPosition
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 @Composable
 expect fun rememberScreenCornerRadius(): Int
@@ -39,72 +42,87 @@ expect fun rememberScreenCornerRadius(): Int
 @Composable
 fun ScreenSurface(
     modifier: Modifier = Modifier,
-    viewModel: ThemeViewModel = viewModel { ThemeViewModel() },
+    transparentBackground: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
     val screenCornerRadius = rememberScreenCornerRadius()
     val radius = remember(screenCornerRadius) { with(density) { screenCornerRadius.toDp() } }
-    val enabledBackgroundImage by viewModel.enabledBackgroundImage.collectAsStateWithLifecycle()
-    val backGroundImagePath by viewModel.backgroundImagePath.collectAsStateWithLifecycle()
-
     Surface(
         modifier = modifier.squircleClip(
             cornerRadius = radius,
         ),
-        color = MiuixTheme.colorScheme.surface,
+        color = if (!transparentBackground) MiuixTheme.colorScheme.surface else Color.Transparent,
     ) {
-        AnimatedContent(
-            targetState = enabledBackgroundImage,
-            transitionSpec = { fadeIn().togetherWith(fadeOut()) }
-        ) { enabled ->
-            if (enabled) {
-                AsyncImage(
-                    model = backGroundImagePath,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
         content()
     }
 }
 
-@Composable
-fun ScreenScaffold(
-    modifier: Modifier = Modifier,
-    title: String,
-    navigationSpace: Boolean = false,
-    content: @Composable (bottomSpaceDp: Dp, safeContentPaddingValues: PaddingValues, backdrop: LayerBackdrop, scrollBehavior: ScrollBehavior) -> Unit
-) {
-    val direction = LocalLayoutDirection.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
+val LocalBackdrop = staticCompositionLocalOf<LayerBackdrop> { error("not backdrop provided.") }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            Topbar(title, scrollBehavior, backdrop)
-        },
-        containerColor = MiuixTheme.colorScheme.surface,
+@Composable
+fun WallpaperScaffold(
+    modifier: Modifier = Modifier,
+    topBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    floatingActionButtonPosition: FabPosition = FabPosition.End,
+    floatingToolbar: @Composable () -> Unit = {},
+    floatingToolbarPosition: ToolbarPosition = ToolbarPosition.BottomCenter,
+    snackbarHost: @Composable () -> Unit = {},
+    popupHost: @Composable () -> Unit = { MiuixPopupHost() },
+    containerColor: Color = Color.Transparent,
+    contentWindowInsets: WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
+    layerBackdrop: LayerBackdrop? = null,
+    viewModel: ThemeViewModel = viewModel { ThemeViewModel() },
+    showWallPaper: Boolean = true,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val backdrop = layerBackdrop ?: rememberLayerBackdropColor(drawWallpaper = showWallPaper)
+
+    val enabledBackgroundImage by viewModel.enabledBackgroundImage.collectAsStateWithLifecycle()
+    val backGroundImagePath by viewModel.backgroundImagePath.collectAsStateWithLifecycle()
+    val wallpaperAlpha by viewModel.wallpaperAlpha.collectAsStateWithLifecycle()
+    val wallpaperBlur by viewModel.wallpaperBlur.collectAsStateWithLifecycle()
+    val wallpaperDim by viewModel.wallpaperDim.collectAsStateWithLifecycle()
+
+    CompositionLocalProvider(
+        LocalBackdrop provides backdrop
     ) {
-        val bottom = remember(it, navigationSpace) {
-            if (navigationSpace) {
-                it.calculateBottomPadding() + NavigationBarHeight + 28.dp
-            } else {
-                it.calculateBottomPadding()
+        Scaffold(
+            modifier = modifier,
+            topBar = topBar,
+            bottomBar = bottomBar,
+            floatingActionButton = floatingActionButton,
+            floatingActionButtonPosition = floatingActionButtonPosition,
+            floatingToolbar = floatingToolbar,
+            floatingToolbarPosition = floatingToolbarPosition,
+            snackbarHost = snackbarHost,
+            popupHost = popupHost,
+            containerColor = containerColor,
+            contentWindowInsets = contentWindowInsets,
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                AnimatedContent(
+                    targetState = enabledBackgroundImage && showWallPaper,
+                    transitionSpec = { fadeIn().togetherWith(fadeOut()) }
+                ) { enabled ->
+                    if (enabled) {
+                        WallpaperLayer(
+                            path = backGroundImagePath,
+                            alpha = wallpaperAlpha,
+                            blur = wallpaperBlur,
+                            dim = wallpaperDim,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
             }
+
+            content(it)
         }
-        val padding = remember(it) {
-            PaddingValues(
-                start = it.calculateLeftPadding(direction),
-                end = it.calculateRightPadding(direction),
-                top = it.calculateTopPadding(),
-            )
-        }
-        content(bottom, padding, backdrop, scrollBehavior)
     }
 }
 

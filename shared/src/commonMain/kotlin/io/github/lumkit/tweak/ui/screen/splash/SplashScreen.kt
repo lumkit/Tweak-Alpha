@@ -47,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SnackbarResult
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -151,7 +151,7 @@ internal fun SplashScreen(
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             modifier = Modifier.fillMaxSize(),
             popupHost = {
                 CheckRuntimeDialog(checkLoadingState)
@@ -184,7 +184,6 @@ internal fun SplashScreen(
                     },
                 )
             },
-            containerColor = Color.Transparent
         ) {
             Column(
                 modifier = Modifier.padding(it)

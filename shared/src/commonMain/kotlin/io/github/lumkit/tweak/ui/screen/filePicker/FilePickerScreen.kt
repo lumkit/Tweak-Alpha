@@ -36,7 +36,7 @@ import io.github.lumkit.tweak.common.Const
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.FileEntry
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import kotlinx.coroutines.launch
@@ -51,7 +51,7 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -75,12 +75,12 @@ import tweak_alpha.shared.generated.resources.text_file_picker_title_folder
 import tweak_alpha.shared.generated.resources.text_file_picker_title_folders
 import tweak_alpha.shared.generated.resources.text_go_back
 import java.util.concurrent.atomic.AtomicBoolean
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun FilePickerScreen(route: Screen.FilePicker) {
     val navigator = LocalNavigator.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
 
@@ -144,8 +144,9 @@ fun FilePickerScreen(route: Screen.FilePicker) {
     }
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = title,
                     subTitle = currentPath,
@@ -161,8 +162,8 @@ fun FilePickerScreen(route: Screen.FilePicker) {
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     modifier = Modifier

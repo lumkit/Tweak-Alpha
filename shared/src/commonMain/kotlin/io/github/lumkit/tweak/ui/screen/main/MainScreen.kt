@@ -7,6 +7,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +37,10 @@ import io.github.lumkit.tweak.common.component.BottomNavigationBar
 import io.github.lumkit.tweak.common.component.BottomNavigationBarItem
 import io.github.lumkit.tweak.common.component.LiquidBottomTab
 import io.github.lumkit.tweak.common.component.LiquidBottomTabs
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
+import io.github.lumkit.tweak.common.component.TopBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import io.github.lumkit.tweak.common.component.glassBlur
 import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
@@ -44,10 +48,12 @@ import io.github.lumkit.tweak.model.NavigationViewModel
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.ui.screen.feature.FeaturePage
 import io.github.lumkit.tweak.ui.screen.info.InfoPage
+import io.github.lumkit.tweak.ui.screen.info.PowerMenu
 import io.github.lumkit.tweak.ui.screen.settings.SettingsPage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -55,7 +61,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun MainScreen(
     viewModel: MainViewModel = viewModel { MainViewModel() }
 ) {
-    val backdrop = rememberLayerBackdropColor()
+    val backdrop = rememberLayerBackdropColor(true)
     val pagerState = rememberPagerState(initialPage = 1) { viewModel.pagerCount }
     val scope = rememberCoroutineScope()
     val navigator = LocalNavigator.current
@@ -213,21 +219,43 @@ private fun MainScreenContent(
     backdrop: LayerBackdrop,
     pagerState: PagerState
 ) {
+    val scrollBehaviors = MainPages.entries.map { MiuixScrollBehavior() }
     ScreenSurface(
-        modifier = Modifier.layerBackdrop(backdrop)
-            .fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
     ) {
-        HorizontalPager(
-            modifier = Modifier.fillMaxSize(),
-            state = pagerState
-        ) {
-            val page = remember(it) { MainPages.entries[it] }
+        WallpaperScaffold(
+            layerBackdrop = backdrop,
+            topBar = {
+                val page = MainPages.entries[pagerState.currentPage]
+                TopBar(
+                    title = stringResource(page.titleRes),
+                    scrollBehavior = scrollBehaviors[pagerState.currentPage],
+                    backdrop = LocalBackdrop.current,
+                    actions = { MainPageActions(page) },
+                )
+            },
+        ) { padding ->
+            HorizontalPager(
+                modifier = Modifier
+                    .layerBackdrop(backdrop)
+                    .fillMaxSize(),
+                state = pagerState
+            ) {
+                val page = remember(it) { MainPages.entries[it] }
 
-            when (page) {
-                MainPages.Func -> FeaturePage()
-                MainPages.Info -> InfoPage()
-                MainPages.Settings -> SettingsPage()
+                when (page) {
+                    MainPages.Func -> FeaturePage(padding, scrollBehaviors[it])
+                    MainPages.Info -> InfoPage(padding, scrollBehaviors[it])
+                    MainPages.Settings -> SettingsPage(padding, scrollBehaviors[it])
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun RowScope.MainPageActions(page: MainPages) {
+    if (page == MainPages.Info) {
+        PowerMenu()
     }
 }

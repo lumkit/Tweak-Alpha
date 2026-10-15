@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -34,14 +35,38 @@ class ThemeViewModel : BaseViewModel() {
             initialValue = null
         )
 
-    val enabledBackgroundImage: StateFlow<Boolean> = TweakDataStore.backgroundImagePathFlow()
-        .map { uri ->
-            runCatching {
-                uri?.let {
-                    FileSystem.SYSTEM.exists(it.toPath())
-                } ?: false
-            }.getOrDefault(false)
-        }
+    val wallpaperAlpha: StateFlow<Float> = TweakDataStore.wallpaperAlphaFlow()
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 1f,
+        )
+
+    val wallpaperBlur: StateFlow<Float> = TweakDataStore.wallpaperBlurFlow()
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 1f,
+        )
+
+    val wallpaperDim: StateFlow<Float> = TweakDataStore.wallpaperDimFlow()
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0f,
+        )
+
+    val enabledBackgroundImage: StateFlow<Boolean> = combine(
+        TweakDataStore.backgroundImagePathFlow(),
+        TweakDataStore.wallpaperEnabledFlow(),
+    ) { uri, enabled ->
+        enabled && runCatching {
+            uri?.let { FileSystem.SYSTEM.exists(it.toPath()) } ?: false
+        }.getOrDefault(false)
+    }
         .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,

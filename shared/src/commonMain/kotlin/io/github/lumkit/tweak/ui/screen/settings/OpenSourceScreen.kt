@@ -18,13 +18,13 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.utils.openUrl
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.text_go_back
 import tweak_alpha.shared.generated.resources.text_open_sources
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun OpenSourceScreen(
@@ -45,11 +46,11 @@ fun OpenSourceScreen(
 
     val direction = LocalLayoutDirection.current
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 TopBar(
                     title = stringResource(Res.string.text_open_sources),
                     scrollBehavior = scrollBehavior,
@@ -66,9 +67,9 @@ fun OpenSourceScreen(
                     },
                 )
             },
-            containerColor = MiuixTheme.colorScheme.surface,
         ) {
 
+            val backdrop = LocalBackdrop.current
             LazyColumn(
                 modifier = Modifier.layerBackdrop(backdrop)
                     .fillMaxSize()

@@ -70,7 +70,7 @@ import io.github.lumkit.tweak.common.component.SmallTopAppBar
 import io.github.lumkit.tweak.common.component.glassBlur
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.jumpToAppInfo
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.utils.rememberRequestOverlayPermission
 import io.github.lumkit.tweak.model.ProcessInfo
 import io.github.lumkit.tweak.navigation.LocalNavigator
@@ -91,7 +91,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
@@ -189,7 +189,6 @@ fun ProcessManagerContent(
     val background = MiuixTheme.colorScheme.surface
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberLayerBackdropColor()
 
     val supported by viewModel.supported.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
@@ -293,8 +292,9 @@ fun ProcessManagerContent(
     )
 
     ScreenSurface {
-        Scaffold(
+        WallpaperScaffold(
             topBar = {
+                val backdrop = LocalBackdrop.current
                 ProcessManagerTopBar(
                     title = stringResource(Res.string.text_process_manager),
                     subTitle = stringResource(Res.string.text_process_count_format)
@@ -322,8 +322,8 @@ fun ProcessManagerContent(
                 )
             },
             floatingToolbarPosition = ToolbarPosition.BottomCenter,
-            containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
+            val backdrop = LocalBackdrop.current
             val contentPadding = remember(padding, bottomToolBarHeight, direction, topHeight) {
                 val topInset = maxOf(padding.calculateTopPadding(), topHeight)
                 PaddingValues(
