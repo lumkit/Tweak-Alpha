@@ -33,8 +33,8 @@ import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.logD
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
-import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.model.RuntimeMode
+import io.github.lumkit.tweak.model.RuntimeModeStore
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.model.FeatureCategory
@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -165,65 +166,72 @@ private fun RowScope.FeatureItem(
         enabled = rule && enable
     }
 
-    Card(
+    Box(
         modifier = Modifier.fillMaxWidth()
             .weight(1f)
-            .then(glass.modifier),
-        colors = CardDefaults.defaultColors(
-            color = glass.color,
-        ),
-        pressFeedbackType = if (!enabled) {
-            PressFeedbackType.None
-        } else {
-            when (featureState) {
-                FeatureState.ENABLED -> PressFeedbackType.Sink
-                FeatureState.DISABLED -> PressFeedbackType.None
-                FeatureState.HIDE -> PressFeedbackType.None
-            }
-        },
-        onClick = {
-            if (enabled) {
-                onClick(feature.route)
-            } else {
-                scope.launch {
-                    description?.let { hostState.showSnackbar(it) }
-                }
-            }
-        },
     ) {
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
+        TooltipBox(
+            text = stringResource(feature.description),
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp)
-                    .alpha(if (enabled) 1f else .31f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Card(
+                modifier = glass.modifier,
+                colors = CardDefaults.defaultColors(
+                    color = glass.color,
+                ),
+                pressFeedbackType = if (!enabled) {
+                    PressFeedbackType.None
+                } else {
+                    when (featureState) {
+                        FeatureState.ENABLED -> PressFeedbackType.Sink
+                        FeatureState.DISABLED -> PressFeedbackType.None
+                        FeatureState.HIDE -> PressFeedbackType.None
+                    }
+                },
+                onClick = {
+                    if (enabled) {
+                        onClick(feature.route)
+                    } else {
+                        scope.launch {
+                            description?.let { hostState.showSnackbar(it) }
+                        }
+                    }
+                },
             ) {
-                Icon(
-                    painter = painterResource(feature.icon),
-                    contentDescription = stringResource(feature.title),
-                    modifier = Modifier.size(24.dp),
-                    tint = MiuixTheme.colorScheme.primary,
-                )
 
-                Text(
-                    text = stringResource(feature.title),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-            }
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp)
+                            .alpha(if (enabled) 1f else .31f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(feature.icon),
+                            contentDescription = stringResource(feature.title),
+                            modifier = Modifier.size(24.dp),
+                            tint = MiuixTheme.colorScheme.primary,
+                        )
 
-            if (!enabled) {
-                Icon(
-                    imageVector = MiuixIcons.Lock,
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.error,
-                    modifier = Modifier.padding(4.dp)
-                        .size(16.dp)
-                        .align(Alignment.TopEnd)
-                )
+                        Text(
+                            text = stringResource(feature.title),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+
+                    if (!enabled) {
+                        Icon(
+                            imageVector = MiuixIcons.Lock,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.error,
+                            modifier = Modifier.padding(4.dp)
+                                .size(16.dp)
+                                .align(Alignment.TopEnd)
+                        )
+                    }
+                }
             }
         }
     }
