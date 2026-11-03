@@ -59,8 +59,20 @@ object FlashRomViewModel : BaseViewModel() {
 
     data class Device(
         val fastbootDevice: FastbootDevice,
-        val getVar: Map<String, String>,
+        /** 从 `getvar all` 解析出的设备分区，供镜像模式选择目标分区 */
+        val partitions: List<String>,
         val id: String,
+    )
+
+    /**
+     * 镜像模式分区弹窗的数据。
+     *
+     * [deviceOnline] 为 false 时表示没有可用的目标设备（未连接、已断开或未授权），
+     * 弹窗只提示用户连接设备，不再提供分区选择。
+     */
+    data class PartitionChoices(
+        val deviceOnline: Boolean = false,
+        val partitions: List<String> = emptyList(),
     )
 
     data class ProgressInfo(
@@ -273,6 +285,32 @@ object FlashRomViewModel : BaseViewModel() {
         false,
     )
 
+    /**
+     * 镜像模式分区弹窗的候选数据。
+     *
+     * 只认“当前目标设备仍在线且已授权”，否则 [PartitionChoices.deviceOnline] 为 false。
+     */
+    val imagePartitionChoices = combine(_targetFastbootDevice, fastBootDevices) { target, devices ->
+        resolvePartitionChoices(target, devices)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        PartitionChoices(),
+    )
+
+    private fun resolvePartitionChoices(target: Device?, devices: List<Device>): PartitionChoices {
+        if (target == null) {
+            return PartitionChoices()
+        }
+        val online = devices.firstOrNull { it.id == target.id } ?: return PartitionChoices()
+        if (!online.fastbootDevice.hasPermission) {
+            return PartitionChoices()
+        }
+        // getvar 偶发失败时沿用选择设备时拿到的分区，避免列表突然变空
+        val partitions = online.partitions.takeIf { it.isNotEmpty() } ?: target.partitions
+        return PartitionChoices(deviceOnline = true, partitions = partitions)
+    }
+
     private var deviceWatchJob: Job? = null
     private var trackedDeviceId: String? = null
     var onRequestCancel: (() -> Unit)? = null
@@ -350,16 +388,19 @@ object FlashRomViewModel : BaseViewModel() {
         val id = device.serialNumber?.takeIf { it.isNotBlank() }
             ?: device.deviceName.substringAfterLast("/")
         if (!device.hasPermission) {
-            return Device(device, emptyMap(), id)
+            return Device(device, emptyList(), id)
         }
         // 线刷占用 USB 时跳过 getvar，避免与刷写会话抢连接
         if (_uiState.value.busy) {
-            return Device(device, emptyMap(), id)
+            return Device(device, emptyList(), id)
         }
-        val getVar = runCatching { FastbootManager.getAllVars(device) }
+        // 分区名在 `partition-size:boot_a: 0x...` 这类回包里，必须解析原始行而不是 Map
+        val partitions = runCatching {
+            parseFastbootPartitions(FastbootManager.getAllVarLines(device))
+        }
             .onFailure { logE(it.stackTraceToString(), it, tag = "FlashRomViewModel") }
-            .getOrDefault(emptyMap())
-        return Device(device, getVar, id)
+            .getOrDefault(emptyList())
+        return Device(device, partitions, id)
     }
 
     fun setTargetFastbootDevice(device: Device) {

@@ -1,5 +1,6 @@
 package io.github.lumkit.tweak.ui.screen.flashRom
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,14 +39,15 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.component.AlertDialog
 import io.github.lumkit.tweak.common.component.Block
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.feature.FastbootManager
 import io.github.lumkit.tweak.common.feature.LineFlashBehavior
 import io.github.lumkit.tweak.common.feature.LineFlashScript
 import io.github.lumkit.tweak.common.feature.commitStartLineFlash
-import io.github.lumkit.tweak.common.component.LocalBackdrop
-import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -73,11 +75,12 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -105,8 +108,11 @@ import tweak_alpha.shared.generated.resources.text_flash_choose_script_summary
 import tweak_alpha.shared.generated.resources.text_flash_error_item
 import tweak_alpha.shared.generated.resources.text_flash_image_choose
 import tweak_alpha.shared.generated.resources.text_flash_image_drop_limit
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_common_section
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_device_section
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_dialog_title
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_label
+import tweak_alpha.shared.generated.resources.text_flash_image_partition_no_device
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_target
 import tweak_alpha.shared.generated.resources.text_flash_image_partition_unset
 import tweak_alpha.shared.generated.resources.text_flash_image_start
@@ -175,8 +181,6 @@ import tweak_alpha.shared.generated.resources.text_set_target_fastboot_device
 import tweak_alpha.shared.generated.resources.text_usb_permission_required
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot
 import tweak_alpha.shared.generated.resources.text_usb_reboot_fastboot_confirm
-import androidx.compose.ui.graphics.Color
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 
 internal val FlashRomProvider = object : FeatureProvider {
     override val feature: Feature
@@ -596,6 +600,7 @@ private fun LineFlashScript.displayLabel(): String {
 private fun ImageFlashContent(viewModel: FlashRomViewModel) {
     val images by viewModel.images.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val partitionChoices by viewModel.imagePartitionChoices.collectAsStateWithLifecycle()
     val hostState = LocalSnackBarHostState.current
     val scope = rememberCoroutineScope()
     var editingPath by remember { mutableStateOf<String?>(null) }
@@ -645,9 +650,10 @@ private fun ImageFlashContent(viewModel: FlashRomViewModel) {
     val editPath = editingPath
     if (editPath != null) {
         val current = images.firstOrNull { it.path == editPath }?.partition.orEmpty()
-        PartitionInputDialog(
+        PartitionSelectDialog(
             path = editPath,
             initialValue = current,
+            choices = partitionChoices,
             onConfirm = { partition ->
                 viewModel.updatePartition(editPath, partition)
                 editingPath = null
@@ -685,14 +691,19 @@ private fun ImageFlashRow(
 }
 
 @Composable
-private fun PartitionInputDialog(
+private fun PartitionSelectDialog(
     path: String,
     initialValue: String,
+    choices: FlashRomViewModel.PartitionChoices,
     onConfirm: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
     val fileName = path.substringAfterLast('/').substringAfterLast('\\')
-    var value by remember(path) { mutableStateOf(initialValue) }
+    val partitions = choices.partitions
+    // bootloader 未上报 boot 时补充常见分区，老设备（如小米 6）也能直接选到
+    val commonPartitions = remember(partitions) { commonPartitionCandidates(partitions) }
+    var choice by remember(path) { mutableStateOf(initialValue) }
+
     OverlayDialog(
         title = stringResource(Res.string.text_flash_image_partition_dialog_title),
         summary = fileName,
@@ -700,24 +711,70 @@ private fun PartitionInputDialog(
         onDismissRequest = onCancel,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            TextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.text_flash_image_partition_label),
-                singleLine = true,
-            )
+            if (!choices.deviceOnline) {
+                Text(
+                    text = stringResource(Res.string.text_flash_image_partition_no_device),
+                    style = MiuixTheme.textStyles.main,
+                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp),
+                ) {
+                    if (partitions.isNotEmpty()) {
+                        item(key = "partition-device-title") {
+                            PartitionSectionTitle(
+                                stringResource(Res.string.text_flash_image_partition_device_section),
+                            )
+                        }
+                        items(partitions, key = { "device-$it" }) { name ->
+                            PartitionChoiceRow(
+                                name = name,
+                                selected = choice == name,
+                                onSelect = { choice = name },
+                            )
+                        }
+                    }
+                    if (commonPartitions.isNotEmpty()) {
+                        item(key = "partition-common-title") {
+                            PartitionSectionTitle(
+                                stringResource(Res.string.text_flash_image_partition_common_section),
+                            )
+                        }
+                        items(commonPartitions, key = { "common-$it" }) { name ->
+                            PartitionChoiceRow(
+                                name = name,
+                                selected = choice == name,
+                                onSelect = { choice = name },
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                TextField(
+                    value = choice,
+                    onValueChange = { choice = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.text_flash_image_partition_label),
+                    singleLine = true,
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Button(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onConfirm(value) },
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    Text(stringResource(Res.string.text_dialog_confirm))
+                if (choices.deviceOnline) {
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        onClick = { onConfirm(choice.trim()) },
+                        enabled = choice.isNotBlank(),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        Text(stringResource(Res.string.text_dialog_confirm))
+                    }
                 }
                 Button(
                     modifier = Modifier.weight(1f),
@@ -727,6 +784,35 @@ private fun PartitionInputDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PartitionSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun PartitionChoiceRow(
+    name: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(text = name, style = MiuixTheme.textStyles.main)
     }
 }
 

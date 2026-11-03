@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import io.github.lumkit.tweak.adlib.client.FastbootClient
 import io.github.lumkit.tweak.application
-import io.github.lumkit.tweak.common.feature.FastbootManager.devices
 import io.github.lumkit.tweak.common.utils.NativeFileBackend
 import io.github.lumkit.tweak.common.utils.logD
 import io.github.lumkit.tweak.common.utils.logE
@@ -165,6 +164,9 @@ actual object FastbootManager {
 
     actual suspend fun getAllVars(device: FastbootDevice): Map<String, String> =
         withClient(device) { it.getAllVars() }
+
+    actual suspend fun getAllVarLines(device: FastbootDevice): List<String> =
+        withClient(device) { it.getAllVarLines() }
 
     actual suspend fun flash(
         device: FastbootDevice,

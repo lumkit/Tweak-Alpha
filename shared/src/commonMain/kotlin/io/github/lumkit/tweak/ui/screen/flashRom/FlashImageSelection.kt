@@ -27,7 +27,8 @@ fun admitFlashImages(
             dropped++
             continue
         }
-        kept += FlashImageItem(path = path, partition = "")
+        // 文件名能明确对应分区时直接带上，省掉每个镜像都要手选一次的麻烦
+        kept += FlashImageItem(path = path, partition = inferPartitionFromFileName(path))
         seen += path
     }
     return FlashImageAdmit(kept, dropped)

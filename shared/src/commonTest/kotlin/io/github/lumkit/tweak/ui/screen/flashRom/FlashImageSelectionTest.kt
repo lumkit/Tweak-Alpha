@@ -29,6 +29,15 @@ class FlashImageSelectionTest {
     }
 
     @Test
+    fun admitInfersPartitionFromFileName() {
+        val result = admitFlashImages(
+            existing = emptyList(),
+            incomingPaths = listOf("/a/mi6_boot.img", "/a/random.img"),
+        )
+        assertEquals(listOf("boot", ""), result.items.map { it.partition })
+    }
+
+    @Test
     fun blankRenameKeepsOldPartition() {
         val items = listOf(FlashImageItem("/a/boot.img", "init_boot_a"))
         val renamed = renameFlashImage(items, "/a/boot.img", "  ")

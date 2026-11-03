@@ -313,6 +313,9 @@
     <string name="text_flash_image_partition_label">分区名称</string>
     <string name="text_flash_image_partition_unset">未设置分区</string>
     <string name="text_flash_image_partition_target">目标分区：%s</string>
+    <string name="text_flash_image_partition_no_device">请连接有效的 Fastboot 设备</string>
+    <string name="text_flash_image_partition_device_section">设备分区</string>
+    <string name="text_flash_image_partition_common_section">常用分区（bootloader 未上报）</string>
     <string name="text_flash_image_start">开始刷入镜像</string>
     <string name="text_file_picker_title_file">选择文件</string>
     <string name="text_file_picker_title_files">选择文件</string>

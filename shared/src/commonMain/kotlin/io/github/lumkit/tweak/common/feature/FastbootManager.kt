@@ -1,10 +1,5 @@
 package io.github.lumkit.tweak.common.feature
 
-import io.github.lumkit.tweak.common.feature.FastbootManager.devices
-import io.github.lumkit.tweak.common.feature.FastbootManager.flash
-import io.github.lumkit.tweak.common.feature.FastbootManager.getVar
-import io.github.lumkit.tweak.common.feature.FastbootManager.requestPermission
-import io.github.lumkit.tweak.common.feature.FastbootManager.startMonitor
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -97,6 +92,14 @@ expect object FastbootManager {
      * 获取所有设备变量（`getvar:all`）。
      */
     suspend fun getAllVars(device: FastbootDevice): Map<String, String>
+
+    /**
+     * 获取 `getvar:all` 的原始 INFO 行。
+     *
+     * 同一变量可能重复出现（分区表就是这样暴露的），聚合为 Map 会丢失信息，
+     * 需要枚举分区时请使用该方法自行解析。
+     */
+    suspend fun getAllVarLines(device: FastbootDevice): List<String>
 
     /**
      * 将 [image] 刷写到指定 [partition] 分区。

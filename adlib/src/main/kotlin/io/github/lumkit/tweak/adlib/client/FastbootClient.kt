@@ -50,17 +50,26 @@ class FastbootClient(
     }
 
     /**
-     * 获取所有设备变量（`getvar:all`）。返回的 INFO 行形如 `name:value`。
+     * 获取 `getvar:all` 返回的原始 INFO 行。
+     *
+     * 部分变量会重复出现，且值里还带冒号（例如
+     * `partition-size:boot_a: 0x0000000006000000`），直接聚合为 Map 会丢失
+     * 分区名，因此需要保留原始行供调用方自行解析。
      */
-    fun getAllVars(): Map<String, String> {
+    fun getAllVarLines(): List<String> {
         val command = "getvar:all"
-        val response = executeCommand(command)
-        val infos = when (response) {
+        return when (val response = executeCommand(command)) {
             is FastbootResponse.Okay -> response.infos
             is FastbootResponse.Fail -> throw FastbootCommandException(command, response.reason)
             is FastbootResponse.Data -> throw FastbootException("Unexpected DATA response for $command")
         }
-        return infos.mapNotNull { line ->
+    }
+
+    /**
+     * 获取所有设备变量（`getvar:all`）。返回的 INFO 行形如 `name:value`。
+     */
+    fun getAllVars(): Map<String, String> {
+        return getAllVarLines().mapNotNull { line ->
             val index = line.indexOf(':')
             if (index <= 0) return@mapNotNull null
             line.substring(0, index).trim() to line.substring(index + 1).trim()
