@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
@@ -33,6 +35,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.shadow.Shadow
+import com.kyant.shapes.Rectangle
+import com.kyant.shapes.copy
 import io.github.lumkit.tweak.common.component.BottomNavigationBar
 import io.github.lumkit.tweak.common.component.BottomNavigationBarItem
 import io.github.lumkit.tweak.common.component.LiquidBottomTab
@@ -42,7 +46,7 @@ import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import io.github.lumkit.tweak.common.component.glassBlur
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
+import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.NavigationViewModel
 import io.github.lumkit.tweak.navigation.LocalNavigator
@@ -53,6 +57,7 @@ import io.github.lumkit.tweak.ui.screen.settings.SettingsPage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -61,19 +66,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun MainScreen(
     viewModel: MainViewModel = viewModel { MainViewModel() }
 ) {
-    val backdrop = rememberLayerBackdropColor(true)
     val pagerState = rememberPagerState(initialPage = 1) { viewModel.pagerCount }
     val scope = rememberCoroutineScope()
     val navigator = LocalNavigator.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        MainScreenContent(backdrop, pagerState)
-        NavBar(pagerState, backdrop, viewModel) {
+    MainScreenContent(
+        pagerState = pagerState,
+        viewModel = viewModel,
+        onTabSelected = { index ->
             scope.launch {
-                pagerState.animateScrollToPage(it)
+                pagerState.animateScrollToPage(index)
             }
-        }
-    }
+        },
+    )
 
     LaunchedEffect(NavigationViewModel) {
         NavigationViewModel.setupNavigator(navigator)
@@ -90,6 +95,7 @@ private fun BoxScope.NavBar(
     val density = LocalDensity.current
     val contentColor = MiuixTheme.colorScheme.onSurface
     val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
+    val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
 
     AnimatedContent(
         targetState = enabledFloatNavBar,
@@ -180,9 +186,24 @@ private fun BoxScope.NavBar(
         }
     ) { enabled ->
         if (enabled) {
+            val shape = if (enableWallpaperLiquidGlass) {
+                val radius = CardDefaults.CornerRadius
+                Rectangle.copy(
+                    topStart = radius,
+                    topEnd = radius,
+                )
+            } else {
+                RoundedCornerShape(0.dp)
+            }
+
             BottomNavBar(
                 modifier = Modifier.fillMaxWidth()
-                    .glassBlur(backdrop, shadow = Shadow(radius = 4.dp)),
+                    .clip(shape)
+                    .glassBlur(
+                        backdrop,
+                        shadow = Shadow(radius = 4.dp),
+                        shape = shape
+                    ),
                 currentPage = pagerState.currentPage,
                 pageSize = viewModel.pagerCount,
                 onTabSelected = onTabSelected,
@@ -216,15 +237,15 @@ private fun BottomNavBar(
 
 @Composable
 private fun MainScreenContent(
-    backdrop: LayerBackdrop,
-    pagerState: PagerState
+    pagerState: PagerState,
+    viewModel: MainViewModel,
+    onTabSelected: (Int) -> Unit,
 ) {
     val scrollBehaviors = MainPages.entries.map { MiuixScrollBehavior() }
     ScreenSurface(
         modifier = Modifier.fillMaxSize(),
     ) {
         WallpaperScaffold(
-            layerBackdrop = backdrop,
             topBar = {
                 val page = MainPages.entries[pagerState.currentPage]
                 TopBar(
@@ -235,19 +256,23 @@ private fun MainScreenContent(
                 )
             },
         ) { padding ->
-            HorizontalPager(
-                modifier = Modifier
-                    .layerBackdrop(backdrop)
-                    .fillMaxSize(),
-                state = pagerState
-            ) {
-                val page = remember(it) { MainPages.entries[it] }
+            Box(modifier = Modifier.fillMaxSize()) {
+                HorizontalPager(
+                    modifier = Modifier
+                        .layerBackdrop(LocalBackdrop.current)
+                        .fillMaxSize(),
+                    state = pagerState
+                ) {
+                    val page = remember(it) { MainPages.entries[it] }
 
-                when (page) {
-                    MainPages.Func -> FeaturePage(padding, scrollBehaviors[it])
-                    MainPages.Info -> InfoPage(padding, scrollBehaviors[it])
-                    MainPages.Settings -> SettingsPage(padding, scrollBehaviors[it])
+                    when (page) {
+                        MainPages.Func -> FeaturePage(padding, scrollBehaviors[it])
+                        MainPages.Info -> InfoPage(padding, scrollBehaviors[it])
+                        MainPages.Settings -> SettingsPage(padding, scrollBehaviors[it])
+                    }
                 }
+
+                NavBar(pagerState, LocalBackdrop.current, viewModel, onTabSelected)
             }
         }
     }

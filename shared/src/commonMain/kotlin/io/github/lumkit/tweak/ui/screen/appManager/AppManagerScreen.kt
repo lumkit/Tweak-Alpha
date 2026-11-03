@@ -35,6 +35,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -85,13 +86,17 @@ import io.github.lumkit.tweak.common.base.BaseViewModel
 import io.github.lumkit.tweak.common.component.Block
 import io.github.lumkit.tweak.common.component.BottomNavigationBar
 import io.github.lumkit.tweak.common.component.BottomNavigationBarItem
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import io.github.lumkit.tweak.common.component.glassBlur
+import io.github.lumkit.tweak.common.component.glassFallbackColor
 import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.AppInfo
 import io.github.lumkit.tweak.common.utils.AppState
 import io.github.lumkit.tweak.common.utils.AppsHelper
+import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.formatDateTime
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.navigation.LocalNavigator
@@ -112,6 +117,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -119,7 +125,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -140,8 +145,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.window.WindowDialog
 import tweak_alpha.shared.generated.resources.Res
-import tweak_alpha.shared.generated.resources.ic_history
 import tweak_alpha.shared.generated.resources.ic_disable
+import tweak_alpha.shared.generated.resources.ic_history
 import tweak_alpha.shared.generated.resources.ic_ice_app
 import tweak_alpha.shared.generated.resources.ic_module
 import tweak_alpha.shared.generated.resources.ic_sun
@@ -163,8 +168,8 @@ import tweak_alpha.shared.generated.resources.text_app_info_target_sdk
 import tweak_alpha.shared.generated.resources.text_app_info_version_code
 import tweak_alpha.shared.generated.resources.text_app_manager
 import tweak_alpha.shared.generated.resources.text_app_manager_description
-import tweak_alpha.shared.generated.resources.text_app_search_label
 import tweak_alpha.shared.generated.resources.text_app_restore
+import tweak_alpha.shared.generated.resources.text_app_search_label
 import tweak_alpha.shared.generated.resources.text_app_uninstall
 import tweak_alpha.shared.generated.resources.text_close
 import tweak_alpha.shared.generated.resources.text_dialog_cancel
@@ -173,8 +178,8 @@ import tweak_alpha.shared.generated.resources.text_dialog_enable_disabled_app_su
 import tweak_alpha.shared.generated.resources.text_dialog_force_stop_app_summary
 import tweak_alpha.shared.generated.resources.text_dialog_force_stop_confirm
 import tweak_alpha.shared.generated.resources.text_dialog_freeze_app_summary
-import tweak_alpha.shared.generated.resources.text_dialog_unfreeze_app_summary
 import tweak_alpha.shared.generated.resources.text_dialog_restore_system_app_summary
+import tweak_alpha.shared.generated.resources.text_dialog_unfreeze_app_summary
 import tweak_alpha.shared.generated.resources.text_dialog_uninstall_app_summary
 import tweak_alpha.shared.generated.resources.text_dialog_uninstall_system_app_summary
 import tweak_alpha.shared.generated.resources.text_dialog_warm_tip
@@ -199,8 +204,6 @@ import tweak_alpha.shared.generated.resources.text_unable_app
 import tweak_alpha.shared.generated.resources.text_unabled_apps
 import tweak_alpha.shared.generated.resources.text_uninstalled_system_apps
 import tweak_alpha.shared.generated.resources.text_user_apps
-import androidx.compose.ui.graphics.Color
-import io.github.lumkit.tweak.common.component.LocalBackdrop
 
 internal val AppManagerProvider = object : FeatureProvider {
     override val feature: Feature
@@ -692,19 +695,33 @@ private fun AppManagerNavBar(
     val scope = rememberCoroutineScope()
     val background = MiuixTheme.colorScheme.surface
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
+    val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
+    val barColor = if (advancedBackdropEffectSupported) {
+        MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
+    } else {
+        glassFallbackColor(background)
+    }
+
+    val shape = if (enableWallpaperLiquidGlass) {
+        val radius = CardDefaults.CornerRadius
+        Rectangle.copy(
+            topStart = radius,
+            topEnd = radius,
+        )
+    } else {
+        RoundedCornerShape(0.dp)
+    }
 
     BottomNavigationBar(
         modifier = Modifier.onSizeChanged {
             onToolBarHeight(with(density) { it.height.toDp() })
         }
-            .glassBlur(backdrop)
-            .background(
-                if (advancedBackdropEffectSupported) {
-                    MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
-                } else {
-                    background
-                }
+            .clip(shape)
+            .glassBlur(
+                backdrop = backdrop,
+                shape = shape
             )
+            .background(barColor)
     ) {
         pages.onEachIndexed { index, page ->
             BottomNavigationBarItem(
@@ -849,6 +866,11 @@ private fun BoxScope.BottomToolbar(
 ) {
     val background = MiuixTheme.colorScheme.surface
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
+    val barColor = if (advancedBackdropEffectSupported) {
+        MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
+    } else {
+        glassFallbackColor(background)
+    }
     val selectedApps by viewModel.selectedApps.collectAsStateWithLifecycle()
     val isEmpty = remember(selectedApps) { selectedApps.isEmpty() }
     val isUnfreezeAction = pageKind == AppPageKind.Frozen
@@ -861,6 +883,7 @@ private fun BoxScope.BottomToolbar(
     var uninstallDialogState by remember { mutableStateOf(false) }
     var restoreDialogState by remember { mutableStateOf(false) }
     val density = LocalDensity.current
+    val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
 
     ForceStopDialog(
         show = forceDialogState,
@@ -928,17 +951,25 @@ private fun BoxScope.BottomToolbar(
         }
     )
 
+    val shape = if (enableWallpaperLiquidGlass) {
+        val radius = CardDefaults.CornerRadius
+        Rectangle.copy(
+            topStart = radius,
+            topEnd = radius,
+        )
+    } else {
+        RoundedCornerShape(0.dp)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth()
             .align(Alignment.BottomCenter)
-            .glassBlur(backdrop)
-            .background(
-                if (advancedBackdropEffectSupported) {
-                    MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
-                } else {
-                    background
-                }
+            .clip(shape)
+            .glassBlur(
+                backdrop = backdrop,
+                shape = shape
             )
+            .background(barColor)
             .onSizeChanged {
                 onToolBarHeight(with(density) { it.height.toDp() })
             }

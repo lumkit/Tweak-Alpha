@@ -74,16 +74,24 @@ fun LiquidBottomTabs(
     content: @Composable RowScope.() -> Unit
 ) {
     val enableBlur by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
-    val enabledLiquidGlass by AppearanceSettingsStore.enabledLiquidGlass.collectAsStateWithLifecycle()
     val supportsAdvancedEffects = remember { isAdvancedBackdropEffectSupported() }
     val accentColor = MiuixTheme.colorScheme.primary
     val containerColor = if (supportsAdvancedEffects && enableBlur) {
         MiuixTheme.colorScheme.surfaceContainer.copy(0.4f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainer
+        glassFallbackColor(MiuixTheme.colorScheme.surfaceContainer)
     }
     val contentColor = MiuixTheme.colorScheme.onSurface
     val tabsBackdrop = rememberLayerBackdrop()
+
+    // 内容层不含壁纸与底色，嵌套玻璃需要先和下层合成（同 AndroidLiquidGlass 的 nested backdrop）
+    val underlay = LocalGlassUnderlay.current
+    val contentBackdrop = LocalBackdrop.current
+    val glassBackdrop: Backdrop = if (underlay != null && backdrop === contentBackdrop) {
+        rememberCombinedBackdrop(underlay, backdrop)
+    } else {
+        backdrop
+    }
 
     BoxWithConstraints(
         modifier,
@@ -117,7 +125,7 @@ fun LiquidBottomTabs(
                 valueRange = 0f..(tabsCount - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = if (supportsAdvancedEffects && enabledLiquidGlass) 78f / 56f else 1f,
+                pressedScale = if (supportsAdvancedEffects) 78f / 56f else 1f,
                 onDragStarted = {},
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
@@ -178,41 +186,35 @@ fun LiquidBottomTabs(
                     translationX = panelOffset
                 }
                 .drawBackdrop(
-                    backdrop = backdrop,
+                    backdrop = glassBackdrop,
                     shape = { shape },
                     effects = {
-                        if (enabledLiquidGlass && enableBlur) {
+                        if (enableBlur) {
                             vibrancy()
                         }
                         if (enableBlur) {
                             blur(8f.dp.toPx())
                         }
-                        if (enabledLiquidGlass && enableBlur) {
+                        if (enableBlur) {
                             lens(24f.dp.toPx(), 24f.dp.toPx())
                         }
                     },
                     layerBlock = {
-                        if (enabledLiquidGlass) {
-                            val progress = dampedDragAnimation.pressProgress
-                            val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
-                            scaleX = scale
-                            scaleY = scale
-                        }
+                        val progress = dampedDragAnimation.pressProgress
+                        val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
+                        scaleX = scale
+                        scaleY = scale
                     },
                     onDrawSurface = { drawRect(containerColor) }
                 )
-                .then(
-                    if (enabledLiquidGlass) {
-                        interactiveHighlight.modifier
-                    } else Modifier
-                )
+                .then(interactiveHighlight.modifier)
         } else {
             Modifier
                 .graphicsLayer {
                     translationX = panelOffset
                 }
                 .drawBackdrop(
-                    backdrop = backdrop,
+                    backdrop = glassBackdrop,
                     shape = { shape },
                     effects = {
                     },
@@ -237,27 +239,23 @@ fun LiquidBottomTabs(
 
         CompositionLocalProvider(
             LocalLiquidBottomTabScale provides {
-                if (supportsAdvancedEffects && enabledLiquidGlass) {
-                    lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
-                } else {
-                    1f
-                }
+                lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
             }
         ) {
             val tabsCaptureModifier = if (supportsAdvancedEffects) {
                 Modifier
                     .drawBackdrop(
-                        backdrop = backdrop,
+                        backdrop = glassBackdrop,
                         shape = { shape },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            if (enableBlur && enabledLiquidGlass) {
+                            if (enableBlur) {
                                 vibrancy()
                             }
                             if (enableBlur) {
                                 blur(8f.dp.toPx())
                             }
-                            if (enableBlur && enabledLiquidGlass) {
+                            if (enableBlur) {
                                 lens(
                                     24f.dp.toPx() * progress,
                                     24f.dp.toPx() * progress
@@ -265,20 +263,12 @@ fun LiquidBottomTabs(
                             }
                         },
                         highlight = {
-                            if (enabledLiquidGlass) {
-                                val progress = dampedDragAnimation.pressProgress
-                                Highlight.Default.copy(alpha = progress)
-                            } else null
+                            val progress = dampedDragAnimation.pressProgress
+                            Highlight.Default.copy(alpha = progress)
                         },
                         onDrawSurface = { drawRect(containerColor) }
                     )
-                    .then(
-                        if (enabledLiquidGlass) {
-                            interactiveHighlight.modifier
-                        } else {
-                            Modifier
-                        }
-                    )
+                    .then(interactiveHighlight.modifier)
             } else {
                 Modifier
             }
@@ -304,52 +294,40 @@ fun LiquidBottomTabs(
         val selectedTabModifier = if (supportsAdvancedEffects) {
             Modifier
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    backdrop = rememberCombinedBackdrop(glassBackdrop, tabsBackdrop),
                     shape = { shape },
                     effects = {
-                        if (enabledLiquidGlass) {
-                            val progress = dampedDragAnimation.pressProgress
-                            lens(
-                                10f.dp.toPx() * progress,
-                                14f.dp.toPx() * progress,
-                                chromaticAberration = true
-                            )
-                        }
+                        val progress = dampedDragAnimation.pressProgress
+                        lens(
+                            10f.dp.toPx() * progress,
+                            14f.dp.toPx() * progress,
+                            chromaticAberration = true
+                        )
                     },
                     highlight = {
-                        if (enabledLiquidGlass) {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = progress)
-                        } else null
+                        val progress = dampedDragAnimation.pressProgress
+                        Highlight.Default.copy(alpha = progress)
                     },
                     shadow = {
-                        if (enabledLiquidGlass) {
-                            val progress = dampedDragAnimation.pressProgress
-                            Shadow(alpha = progress)
-                        } else Shadow.Default
+                        val progress = dampedDragAnimation.pressProgress
+                        Shadow(alpha = progress)
                     },
                     innerShadow = {
-                        if (enabledLiquidGlass) {
-                            val progress = dampedDragAnimation.pressProgress
-                            InnerShadow(
-                                radius = 8f.dp * progress,
-                                alpha = progress
-                            )
-                        } else null
+                        val progress = dampedDragAnimation.pressProgress
+                        InnerShadow(
+                            radius = 8f.dp * progress,
+                            alpha = progress
+                        )
                     },
                     layerBlock = {
-                        if (enabledLiquidGlass) {
-                            scaleX = dampedDragAnimation.scaleX
-                            scaleY = dampedDragAnimation.scaleY
-                            val velocity = dampedDragAnimation.velocity / 10f
-                            scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                        }
+                        scaleX = dampedDragAnimation.scaleX
+                        scaleY = dampedDragAnimation.scaleY
+                        val velocity = dampedDragAnimation.velocity / 10f
+                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                     },
                     onDrawSurface = {
-                        val progress = if (enabledLiquidGlass) {
-                            dampedDragAnimation.pressProgress
-                        } else 0f
+                        val progress = dampedDragAnimation.pressProgress
                         drawRect(
                             contentColor.copy(0.1f),
                             alpha = 1f - progress
@@ -357,11 +335,7 @@ fun LiquidBottomTabs(
                         drawRect(contentColor.copy(alpha = 0.03f * progress))
                     }
                 )
-                .then(
-                    if (enabledLiquidGlass) {
-                        interactiveHighlight.gestureModifier
-                    } else Modifier
-                )
+                .then(interactiveHighlight.gestureModifier)
         } else {
             Modifier
                 .drawBackdrop(

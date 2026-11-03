@@ -251,6 +251,9 @@ private class DrawBackdropNode(
 
     private var graphicsLayer: GraphicsLayer? = null
 
+    /** 上一次采样时被采样图层的版本号，用于订阅图层内容变化。 */
+    private var sampledContentVersion: Int = 0
+
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
         shape = shapeProvider.shape
@@ -314,6 +317,9 @@ private class DrawBackdropNode(
     }
 
     override fun ContentDrawScope.draw() {
+        // 读取版本号：图层内容更新（滚动/重录）时自动重绘玻璃，避免保留旧采样
+        sampledContentVersion = backdrop.contentVersion
+
         if (effectScope.update(this)) {
             updateEffects()
         }

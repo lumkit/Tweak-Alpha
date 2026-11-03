@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -25,8 +24,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,13 +65,16 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.shapes.Rectangle
 import com.kyant.shapes.copy
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.SmallTopAppBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import io.github.lumkit.tweak.common.component.glassBlur
+import io.github.lumkit.tweak.common.component.glassFallbackColor
 import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
+import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.jumpToAppInfo
-import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.utils.rememberRequestOverlayPermission
 import io.github.lumkit.tweak.model.ProcessInfo
 import io.github.lumkit.tweak.navigation.LocalNavigator
@@ -87,12 +90,12 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
@@ -567,19 +570,32 @@ private fun ProcessFilterToolbar(
         ProcessFilterMode.Other -> 3
         ProcessFilterMode.All -> 4
     }
+    val barColor = if (advancedBackdropEffectSupported) {
+        MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
+    } else {
+        glassFallbackColor(background)
+    }
+    val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
+    val shape = if (enableWallpaperLiquidGlass) {
+        val radius = CardDefaults.CornerRadius
+        Rectangle.copy(
+            topStart = radius,
+            topEnd = radius,
+        )
+    } else {
+        RoundedCornerShape(0.dp)
+    }
 
     Row(
         modifier = Modifier
             .zIndex(1f)
             .fillMaxWidth()
-            .glassBlur(backdrop)
-            .background(
-                if (advancedBackdropEffectSupported) {
-                    MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
-                } else {
-                    background
-                }
-            ).onSizeChanged {
+            .clip(shape)
+            .glassBlur(
+                backdrop = backdrop,
+                shape = shape
+            )
+            .background(barColor).onSizeChanged {
                 onHeight(with(density) { it.height.toDp() })
             }
     ) {

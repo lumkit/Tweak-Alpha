@@ -46,6 +46,9 @@ private class Combined2Backdrops(
     override val isCoordinatesDependent: Boolean =
         backdrop1.isCoordinatesDependent || backdrop2.isCoordinatesDependent
 
+    override val contentVersion: Int
+        get() = backdrop1.contentVersion + backdrop2.contentVersion
+
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,
@@ -68,6 +71,9 @@ private class Combined3Backdrops(
                 backdrop2.isCoordinatesDependent ||
                 backdrop3.isCoordinatesDependent
 
+    override val contentVersion: Int
+        get() = backdrop1.contentVersion + backdrop2.contentVersion + backdrop3.contentVersion
+
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,
@@ -86,6 +92,9 @@ private class CombinedBackdrops(
 
     override val isCoordinatesDependent: Boolean =
         backdrops.any { it.isCoordinatesDependent }
+
+    override val contentVersion: Int
+        get() = backdrops.sumOf { it.contentVersion }
 
     override fun DrawScope.drawBackdrop(
         density: Density,

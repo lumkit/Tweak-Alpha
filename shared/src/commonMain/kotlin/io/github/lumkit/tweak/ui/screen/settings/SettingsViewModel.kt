@@ -154,12 +154,12 @@ class SettingsViewModel : BaseViewModel() {
             initialValue = true,
         )
 
-    val floatNavigationBarEnableLiquidity = TweakDataStore.floatNavBarEnableLiquidGlassFlow()
+    val enableWallpaperLiquidGlass = TweakDataStore.wallpaperLiquidGlassFlow()
         .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = true,
+            initialValue = false,
         )
 
     val enableProcessInfoOverview = TweakDataStore.infoPageEnabledProcessInfoFlow()
@@ -321,9 +321,9 @@ class SettingsViewModel : BaseViewModel() {
         }
     }
 
-    fun setFloatNavigationBarEnableLiquidity(enable: Boolean) {
+    fun setWallpaperLiquidGlass(enable: Boolean) {
         viewModelScope.launch {
-            TweakDataStore.setFloatNavBarEnableLiquidGlassEnabled(enable)
+            TweakDataStore.setWallpaperLiquidGlass(enable)
         }
     }
 

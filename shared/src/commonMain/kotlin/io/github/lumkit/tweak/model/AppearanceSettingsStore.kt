@@ -25,14 +25,6 @@ object AppearanceSettingsStore {
             initialValue = true,
         )
 
-    val enabledLiquidGlass: StateFlow<Boolean> = TweakDataStore.floatNavBarEnableLiquidGlassFlow()
-        .distinctUntilChanged()
-        .stateIn(
-            scope = scope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = true,
-        )
-
     val enabledFloatNavBar: StateFlow<Boolean> = TweakDataStore.enableFloatNavigationBarFlow()
         .distinctUntilChanged()
         .stateIn(

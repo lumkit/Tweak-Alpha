@@ -44,6 +44,8 @@ import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.base.BaseViewModel
 import io.github.lumkit.tweak.common.component.Block
 import io.github.lumkit.tweak.common.component.Logo
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.database.battery.BatteryRecordDefaults
 import io.github.lumkit.tweak.common.utils.BUILD_VERSION_CODE
 import io.github.lumkit.tweak.common.utils.BUILD_VERSION_NAME
@@ -58,10 +60,10 @@ import io.github.lumkit.tweak.common.utils.restartApp
 import io.github.lumkit.tweak.common.utils.trySetIsIgnoringBatteryOptimizations
 import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.LocalDefaultUiScale
+import io.github.lumkit.tweak.model.RuntimeMode
+import io.github.lumkit.tweak.model.SamplingSettingsStore
 import io.github.lumkit.tweak.model.UI_SCALE_MAX
 import io.github.lumkit.tweak.model.UI_SCALE_MIN
-import io.github.lumkit.tweak.model.SamplingSettingsStore
-import io.github.lumkit.tweak.model.RuntimeMode
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.filePicker.FilePickerAction
@@ -79,7 +81,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarResult
@@ -101,8 +102,6 @@ import tweak_alpha.shared.generated.resources.ic_logo_qq
 import tweak_alpha.shared.generated.resources.text_about
 import tweak_alpha.shared.generated.resources.text_apk_export_dir
 import tweak_alpha.shared.generated.resources.text_apk_export_dir_description
-import tweak_alpha.shared.generated.resources.text_partition_backup_dir
-import tweak_alpha.shared.generated.resources.text_partition_backup_dir_description
 import tweak_alpha.shared.generated.resources.text_app_version
 import tweak_alpha.shared.generated.resources.text_auto_listen_system_update
 import tweak_alpha.shared.generated.resources.text_auto_listen_system_update_description
@@ -115,20 +114,20 @@ import tweak_alpha.shared.generated.resources.text_battery_dual_cell
 import tweak_alpha.shared.generated.resources.text_battery_dual_cell_description
 import tweak_alpha.shared.generated.resources.text_battery_ignore_optimization_white_list
 import tweak_alpha.shared.generated.resources.text_battery_ignore_optimization_white_list_description
-import tweak_alpha.shared.generated.resources.text_compact_toolbar
-import tweak_alpha.shared.generated.resources.text_compact_toolbar_description
 import tweak_alpha.shared.generated.resources.text_battery_record_sample_interval
 import tweak_alpha.shared.generated.resources.text_battery_record_sample_interval_description
 import tweak_alpha.shared.generated.resources.text_battery_unit_calibration
 import tweak_alpha.shared.generated.resources.text_battery_unit_calibration_description
+import tweak_alpha.shared.generated.resources.text_compact_toolbar
+import tweak_alpha.shared.generated.resources.text_compact_toolbar_description
 import tweak_alpha.shared.generated.resources.text_cpu_state
 import tweak_alpha.shared.generated.resources.text_crash_history
 import tweak_alpha.shared.generated.resources.text_dialog_cancel
 import tweak_alpha.shared.generated.resources.text_dialog_confirm
+import tweak_alpha.shared.generated.resources.text_enable_wallpaper_liquid_glass
+import tweak_alpha.shared.generated.resources.text_enable_wallpaper_liquid_glass_description
 import tweak_alpha.shared.generated.resources.text_float_navigation_bar
 import tweak_alpha.shared.generated.resources.text_float_navigation_bar_description
-import tweak_alpha.shared.generated.resources.text_float_navigation_bar_enable_liquidity
-import tweak_alpha.shared.generated.resources.text_float_navigation_bar_enable_liquidity_description
 import tweak_alpha.shared.generated.resources.text_framework
 import tweak_alpha.shared.generated.resources.text_framework_mode
 import tweak_alpha.shared.generated.resources.text_framework_mode_description
@@ -155,11 +154,12 @@ import tweak_alpha.shared.generated.resources.text_notification_permission_denie
 import tweak_alpha.shared.generated.resources.text_open_sources
 import tweak_alpha.shared.generated.resources.text_panel_refresh_tick
 import tweak_alpha.shared.generated.resources.text_panel_refresh_tick_description
+import tweak_alpha.shared.generated.resources.text_partition_backup_dir
+import tweak_alpha.shared.generated.resources.text_partition_backup_dir_description
 import tweak_alpha.shared.generated.resources.text_process_info_overview
 import tweak_alpha.shared.generated.resources.text_process_info_overview_description
 import tweak_alpha.shared.generated.resources.text_qq_url
 import tweak_alpha.shared.generated.resources.text_runtime_mode_loading
-import tweak_alpha.shared.generated.resources.text_settings
 import tweak_alpha.shared.generated.resources.text_sf_latency_source
 import tweak_alpha.shared.generated.resources.text_sf_latency_source_1
 import tweak_alpha.shared.generated.resources.text_sf_latency_source_2
@@ -178,7 +178,6 @@ import tweak_alpha.shared.generated.resources.text_ui_scale
 import tweak_alpha.shared.generated.resources.text_ui_scale_description
 import tweak_alpha.shared.generated.resources.text_wallpaper
 import tweak_alpha.shared.generated.resources.text_wallpaper_description
-import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 
 @Preview
 @Composable
@@ -362,6 +361,19 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                     viewModel.setEnableBlur(it)
                 }
             )
+
+            AnimatedVisibility(visible = enabled) {
+                val enabled by viewModel.enableWallpaperLiquidGlass.collectAsStateWithLifecycle()
+
+                SwitchPreference(
+                    title = stringResource(Res.string.text_enable_wallpaper_liquid_glass),
+                    summary = stringResource(Res.string.text_enable_wallpaper_liquid_glass_description),
+                    checked = enabled,
+                    onCheckedChange = {
+                        viewModel.setWallpaperLiquidGlass(it)
+                    }
+                )
+            }
         }
 
         // 壁纸
@@ -399,24 +411,6 @@ private fun ThemeContent(viewModel: SettingsViewModel) {
                     viewModel.setEnableFloatNavigationBar(it)
                 }
             )
-        }
-
-        AnimatedVisibility(
-            visible = enabledFloatNavBar,
-        ) {
-            // 液态玻璃
-            Block {
-                val enabled by viewModel.floatNavigationBarEnableLiquidity.collectAsStateWithLifecycle()
-
-                SwitchPreference(
-                    title = stringResource(Res.string.text_float_navigation_bar_enable_liquidity),
-                    summary = stringResource(Res.string.text_float_navigation_bar_enable_liquidity_description),
-                    checked = enabled,
-                    onCheckedChange = {
-                        viewModel.setFloatNavigationBarEnableLiquidity(it)
-                    }
-                )
-            }
         }
 
         // 全局缩放比

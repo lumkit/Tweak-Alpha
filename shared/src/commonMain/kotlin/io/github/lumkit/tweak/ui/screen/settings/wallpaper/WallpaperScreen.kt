@@ -36,10 +36,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,31 +51,40 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.compose.AsyncImage
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.copy
 import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.component.AlertDialog
+import io.github.lumkit.tweak.common.component.LocalBackdrop
+import io.github.lumkit.tweak.common.component.LocalWallpaperBackdrop
+import io.github.lumkit.tweak.common.component.LocalWallpaperVisible
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
 import io.github.lumkit.tweak.common.component.WallpaperLayer
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import io.github.lumkit.tweak.common.component.rememberScreenCornerRadius
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.utils.formatDateTime
-import io.github.lumkit.tweak.model.WallpaperHistoryEntry
-import io.github.lumkit.tweak.model.rememberOpenGallery
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MAX
 import io.github.lumkit.tweak.model.WALLPAPER_ALPHA_MIN
 import io.github.lumkit.tweak.model.WALLPAPER_BLUR_MAX
 import io.github.lumkit.tweak.model.WALLPAPER_BLUR_MIN
 import io.github.lumkit.tweak.model.WALLPAPER_DIM_MAX
 import io.github.lumkit.tweak.model.WALLPAPER_DIM_MIN
+import io.github.lumkit.tweak.model.WallpaperHistoryEntry
+import io.github.lumkit.tweak.model.rememberOpenGallery
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -87,9 +92,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ToolbarPosition
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -111,6 +114,7 @@ import tweak_alpha.shared.generated.resources.text_wallpaper
 import tweak_alpha.shared.generated.resources.text_wallpaper_alpha
 import tweak_alpha.shared.generated.resources.text_wallpaper_blur
 import tweak_alpha.shared.generated.resources.text_wallpaper_dim
+import tweak_alpha.shared.generated.resources.text_wallpaper_discard
 import tweak_alpha.shared.generated.resources.text_wallpaper_enabled
 import tweak_alpha.shared.generated.resources.text_wallpaper_enabled_summary
 import tweak_alpha.shared.generated.resources.text_wallpaper_history
@@ -120,13 +124,8 @@ import tweak_alpha.shared.generated.resources.text_wallpaper_history_empty
 import tweak_alpha.shared.generated.resources.text_wallpaper_import_failed
 import tweak_alpha.shared.generated.resources.text_wallpaper_missing
 import tweak_alpha.shared.generated.resources.text_wallpaper_save
-import tweak_alpha.shared.generated.resources.text_wallpaper_discard
 import tweak_alpha.shared.generated.resources.text_wallpaper_system_failed
 import tweak_alpha.shared.generated.resources.text_wallpaper_unsaved
-import androidx.compose.ui.graphics.Color
-import io.github.lumkit.tweak.common.component.LocalBackdrop
-import io.github.lumkit.tweak.common.component.LocalWallpaperBackdrop
-import io.github.lumkit.tweak.common.utils.rememberLayerBackdropColor
 
 @Composable
 fun WallpaperScreen(wallpaper: Screen.Wallpaper) {
@@ -284,10 +283,11 @@ private fun WallpaperPreview(viewModel: WallpaperViewModel) {
                 )
                 .background(MiuixTheme.colorScheme.surfaceContainer)
         ) {
-            val backdrop = rememberLayerBackdropColor()
+            val backdrop = rememberLayerBackdrop()
 
             CompositionLocalProvider(
                 LocalWallpaperBackdrop provides backdrop,
+                LocalWallpaperVisible provides true,
             ) {
                 WallpaperLayer(
                     path = draft.path,

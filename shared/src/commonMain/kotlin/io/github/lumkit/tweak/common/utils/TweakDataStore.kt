@@ -12,8 +12,8 @@ import io.github.lumkit.tweak.common.daemon.BatteryRecordDaemonConfig
 import io.github.lumkit.tweak.common.database.battery.BatteryRecordDefaults
 import io.github.lumkit.tweak.model.BatteryDisplayType
 import io.github.lumkit.tweak.model.RuntimeMode
-import io.github.lumkit.tweak.model.WallpaperHistoryEntry
 import io.github.lumkit.tweak.model.WALLPAPER_BLUR_DEFAULT
+import io.github.lumkit.tweak.model.WallpaperHistoryEntry
 import io.github.lumkit.tweak.model.decodeWallpaperHistory
 import io.github.lumkit.tweak.model.encodeWallpaperHistory
 import io.github.lumkit.tweak.model.normalizeStoredWallpaperBlur
@@ -54,7 +54,7 @@ object TweakDataStore {
     // 是否启用全局模糊效果
     private val enableBlur = booleanPreferencesKey("enable_blur")
     // 悬浮导航栏是否启用液态玻璃效果
-    private val floatNavBarEnableLiquidGlass = booleanPreferencesKey("float_nav_bar_enable_liquid_glass")
+    private val enableWallpaperLiquidGlass = booleanPreferencesKey("enable_wallpaper_liquid_glass")
     // 全局缩放比。customized 为 true 才使用保存值，否则按设计宽度计算默认值。
     private val globalScaleDensity = floatPreferencesKey("global_scale_density")
     private val globalScaleDensityCustomized = booleanPreferencesKey("global_scale_density_customized")
@@ -254,10 +254,6 @@ object TweakDataStore {
         it[enableBlur] ?: true
     }
 
-    fun floatNavBarEnableLiquidGlassFlow(): Flow<Boolean> = preferences.data.map {
-        it[floatNavBarEnableLiquidGlass] ?: true
-    }
-
     suspend fun setFloatNavigationBarEnabled(enabled: Boolean) {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
@@ -266,18 +262,22 @@ object TweakDataStore {
         }
     }
 
-    suspend fun setBlurEnabled(enabled: Boolean) {
+    fun wallpaperLiquidGlassFlow(): Flow<Boolean> = preferences.data.map {
+        it[enableWallpaperLiquidGlass] ?: false
+    }
+
+    suspend fun setWallpaperLiquidGlass(enabled: Boolean) {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
-                preferences[enableBlur] = enabled
+                preferences[enableWallpaperLiquidGlass] = enabled
             }
         }
     }
 
-    suspend fun setFloatNavBarEnableLiquidGlassEnabled(enabled: Boolean) {
+    suspend fun setBlurEnabled(enabled: Boolean) {
         preferences.updateData {
             it.toMutablePreferences().also { preferences ->
-                preferences[floatNavBarEnableLiquidGlass] = enabled
+                preferences[enableBlur] = enabled
             }
         }
     }
