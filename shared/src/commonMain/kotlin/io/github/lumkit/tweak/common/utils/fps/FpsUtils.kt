@@ -31,8 +31,13 @@ object FpsUtils {
      * 优先读内核 fps 节点 / SurfaceFlinger 1013；都拿不到再走 SF latency。
      */
     suspend fun getCurrentFps(): Float = mutex.withLock {
-        readCurrentFpsTextLocked()?.toFloatOrNull()
-            ?: SurfaceFlingerFpsUtil.getCurrentFps()
+        val fromText = readCurrentFpsTextLocked()?.toFloatOrNull()
+        if (fromText != null && fromText > 0f) {
+            return@withLock fromText
+        }
+        // 节点/SF 1013 读出 0 可能是静止，也可能是该路径失效（常量帧数），
+        // 统一再走一次 latency 解析，避免在部分设备上一直显示 0
+        SurfaceFlingerFpsUtil.getCurrentFps()
     }
 
     suspend fun getCurrentFrameTime(): Int {

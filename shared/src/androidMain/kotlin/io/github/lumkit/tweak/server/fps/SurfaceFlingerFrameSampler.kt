@@ -5,15 +5,20 @@ import android.app.ActivityManager
 import android.content.ComponentName
 import android.os.Build
 import android.os.IBinder
+import io.github.lumkit.tweak.common.utils.fps.SurfaceFlingerLatencyParser
 import android.os.ParcelFileDescriptor
-import android.os.SystemClock
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.IOException
 
 /**
- * 对齐 Frame.kt：Hidden API + dumpAsync，按墙钟间隔统计新帧算 FPS。
- * latency 来源 1 = 第二列 desired present，来源 2 = 第三列 actual present。
+ * Hidden API + dumpAsync 采样 SurfaceFlinger latency。
+ *
+ * FPS 由 [SurfaceFlingerLatencyParser] 按帧时间戳的 1s 窗口计算：
+ * 不受 dumpsys 耗时与轮询抖动影响，静止画面会自然衰减到 0。
+ * latency 来源 1 = 第二列 desired present，来源 2 = 第三列 actual present；
+ * 配置列整列为空时解析器自动换另一列。
+ *
  * [shellExec] 仅用于 dumpAsync 失败时的 dumpsys 回退。
  */
 @SuppressLint("PrivateApi")
@@ -22,7 +27,9 @@ class SurfaceFlingerFrameSampler(
 ) {
     companion object {
         private const val SHELL_MARKER = "__SHELL_EOF_4f8c2a__"
-        private const val MAX_IDLE_POLLS = 10
+
+        /** 图层列表缓存时长，避免解析失败时反复 dump --list。 */
+        private const val LAYER_CACHE_NANOS = 500_000_000L
 
         private val focusInfoMethod by lazy {
             val atmInterface = Class.forName("android.app.IActivityTaskManager")
@@ -84,60 +91,72 @@ class SurfaceFlingerFrameSampler(
 
     private var lastFocus = ""
     private var lastLayer = ""
-    private var lastTimeNanos = 0L
-    private var lastLatency = 0L
-    private var lastFps = 0f
-    private var lastLatencySource = 2
-    private var idlePolls = 0
+    private var cachedLayers: List<String> = emptyList()
+    private var cachedLayersAtNanos = 0L
     private var binderDumpUsable = true
 
-    private val tab: Byte = 9
-    private val lf: Byte = 10
-    private val digit0: Byte = 48
-    private val digit9: Byte = 57
+    private val latencyParser = SurfaceFlingerLatencyParser()
     private val ioBuffer = ByteArray(64 * 1024)
 
     @Synchronized
     fun currentFps(latencySource: Int = 2): Float {
         val source = if (latencySource == 1) 1 else 2
-        if (source != lastLatencySource) {
-            lastLatencySource = source
-            lastLatency = 0L
-            lastTimeNanos = 0L
-            idlePolls = 0
-            lastFps = 0f
-        }
         val focus = resolveFocus()
         if (focus.isEmpty()) {
             lastFocus = ""
             lastLayer = ""
-            lastFps = 0f
+            cachedLayers = emptyList()
+            cachedLayersAtNanos = 0L
             return 0f
         }
         if (focus != lastFocus) {
             lastFocus = focus
             lastLayer = ""
-            lastLatency = 0L
-            lastTimeNanos = 0L
-            idlePolls = 0
-            lastFps = 0f
+            cachedLayers = emptyList()
+            cachedLayersAtNanos = 0L
         }
+
+        // 先复用上次命中的图层。0 帧可能只是静止，也可能是图层已换
+        // （同一 Activity 内新建 SurfaceView），列表过期后再重扫候选。
+        var cachedZeroRate = false
         if (lastLayer.isNotEmpty()) {
             val fps = scanLatencyFps(lastLayer, source)
-            if (fps != null) {
-                lastFps = fps
+            when {
+                fps == null -> lastLayer = ""
+                fps > 0f -> return fps
+                else -> cachedZeroRate = true
+            }
+        }
+
+        val now = System.nanoTime()
+        val layersFresh = cachedLayers.isNotEmpty() && now - cachedLayersAtNanos < LAYER_CACHE_NANOS
+        if (cachedZeroRate && layersFresh) return 0f
+        val layers = if (layersFresh) {
+            cachedLayers
+        } else {
+            currentLayer(focus).also {
+                cachedLayers = it
+                cachedLayersAtNanos = now
+            }
+        }
+        // 首次选层时优先挑真正有帧的候选，避免命中同应用的旧图层后一直返回 0
+        var zeroRate: Float? = null
+        var zeroLayer: String? = null
+        for (layer in layers) {
+            val fps = scanLatencyFps(layer, source) ?: continue
+            if (fps > 0f) {
+                lastLayer = layer
                 return fps
             }
-            lastLayer = ""
+            if (zeroRate == null) {
+                zeroRate = fps
+                zeroLayer = layer
+            }
         }
-        val layer = currentLayer(focus).firstOrNull() ?: return 0f
-        val fps = scanLatencyFps(layer, source)
-        if (fps != null) {
-            lastLayer = layer
-            lastFps = fps
-            return fps
+        if (zeroLayer != null) {
+            lastLayer = zeroLayer
         }
-        return 0f
+        return zeroRate ?: 0f
     }
 
     private fun resolveFocus(): String {
@@ -174,8 +193,10 @@ class SurfaceFlingerFrameSampler(
 
     private fun currentLayer(focus: String): List<String> {
         val layers = ArrayList<String>()
+        // 部分设备的图层名用短类名（com.foo/.MainActivity），与 focus 全名不一致，再按包名匹配
+        val packageName = focus.substringBefore('/').takeIf { it.isNotBlank() }
         fun consume(line: String) {
-            if (!line.contains(focus)) return
+            if (!line.contains(focus) && (packageName == null || !line.contains(packageName))) return
             val layer = reSfModern.find(line)?.groupValues?.get(1)?.trim() ?: line.trim()
             if (layer.isEmpty()) return
             if (noiseTokens.none { layer.contains(it) }) layers += layer
@@ -193,7 +214,8 @@ class SurfaceFlingerFrameSampler(
         }.getOrDefault(false)
 
         if (!dumped) {
-            sh("dumpsys SurfaceFlinger --list | grep -F ${shellQuote(focus)}")
+            // 不再依赖 grep，按包名兜底匹配也能生效
+            sh("dumpsys SurfaceFlinger --list")
                 .lineSequence()
                 .forEach(::consume)
         }
@@ -216,7 +238,7 @@ class SurfaceFlingerFrameSampler(
         if (binderDumpUsable) {
             val result = runCatching {
                 val total = fillIoBuffer(arrayOf("--latency", layer))
-                parseLatencyFps(ioBuffer, total, latencySource)
+                latencyParser.parse(ioBuffer, total, latencySource, System.nanoTime())
             }.onFailure {
                 binderDumpUsable = false
             }
@@ -225,75 +247,7 @@ class SurfaceFlingerFrameSampler(
         val text = sh("dumpsys SurfaceFlinger --latency ${shellQuote(layer)}")
         if (text.isBlank()) return null
         val bytes = text.toByteArray()
-        return parseLatencyFps(bytes, bytes.size, latencySource)
-    }
-
-    /**
-     * 跳过首行 refresh period，按 tab 切列。
-     * [latencySource] 1=第二列 desired present，2=第三列 actual present。
-     * 新帧数 / 墙钟间隔 = FPS。
-     */
-    private fun parseLatencyFps(buf: ByteArray, total: Int, latencySource: Int): Float? {
-        val timeNanos = SystemClock.elapsedRealtimeNanos()
-        var newFrame = 0
-        var maxTs = 0L
-
-        var i = 0
-        while (i < total && buf[i] != lf) i++
-        i++
-        while (i < total) {
-            var t1 = i
-            while (t1 < total && buf[t1] != tab) t1++
-            if (t1 >= total) break
-            var t2 = t1 + 1
-            while (t2 < total && buf[t2] != tab) t2++
-            if (t2 >= total) break
-            val colStart: Int
-            val colEnd: Int
-            if (latencySource == 1) {
-                colStart = t1 + 1
-                colEnd = t2
-            } else {
-                var t3 = t2 + 1
-                while (t3 < total && buf[t3] != lf && buf[t3] != tab) t3++
-                colStart = t2 + 1
-                colEnd = t3
-            }
-            var ts = 0L
-            var p = colStart
-            while (p < colEnd && buf[p] in digit0..digit9) {
-                ts = ts * 10 + (buf[p] - digit0)
-                p++
-            }
-            if (p == colEnd && ts > 0L && ts < Long.MAX_VALUE && ts > maxTs) {
-                maxTs = ts
-                if (ts > lastLatency) newFrame++
-            }
-            var nl = colEnd
-            while (nl < total && buf[nl] != lf) nl++
-            if (nl >= total) break
-            i = nl + 1
-        }
-
-        if (maxTs == 0L) return null
-
-        if (newFrame == 0) {
-            if (++idlePolls >= MAX_IDLE_POLLS) {
-                idlePolls = 0
-                return null
-            }
-        } else {
-            idlePolls = 0
-        }
-
-        val fps = if (lastTimeNanos in 1L..<timeNanos) {
-            (newFrame / ((timeNanos - lastTimeNanos) / 1_000_000_000.0)).toFloat()
-        } else {
-            0f
-        }
-        lastTimeNanos = timeNanos
-        lastLatency = maxTs
-        return fps
+        return latencyParser.parse(bytes, bytes.size, latencySource, System.nanoTime())
     }
 
     private fun dumpSurfaceFlinger(args: Array<String>): ParcelFileDescriptor {
