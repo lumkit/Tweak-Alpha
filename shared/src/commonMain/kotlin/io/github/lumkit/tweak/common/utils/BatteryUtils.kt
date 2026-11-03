@@ -17,6 +17,13 @@ object BatteryUtils {
 
     private const val CACHE_DURATION_MS = 500L
 
+    /** 由电荷量反推电流的最小/最大采样窗口。 */
+    private const val CHARGE_COUNTER_MIN_WINDOW_MS = 2_000L
+    private const val CHARGE_COUNTER_MAX_WINDOW_MS = 60_000L
+
+    /** 电荷量差值反推的合理上限，过滤驱动重同步导致的跳变。 */
+    private const val MAX_PLAUSIBLE_CURRENT_MA = 20_000
+
     private val mutex = Mutex()
 
     @Volatile
@@ -24,6 +31,9 @@ object BatteryUtils {
 
     @Volatile
     private var cacheTimestamp: Long = 0L
+
+    private var lastChargeCounterUah: Long? = null
+    private var lastChargeCounterAtMs: Long = 0L
 
     /**
      * 获取当前电池电压，单位：mV
@@ -106,12 +116,45 @@ object BatteryUtils {
     }
 
     private suspend fun readBatterySnapshot(): BatterySnapshot {
-        return BatterySnapshotCore.readSnapshot { path ->
+        val snapshot = BatterySnapshotCore.readSnapshot { path ->
             when (val result = Files.readText(path)) {
                 is NativeFileResult.Success -> result.value.takeIf { it.isNotBlank() }
                 is NativeFileResult.Failure -> null
             }
         }
+        val currentMa = snapshot.currentMa
+        if (currentMa == null || currentMa == 0) {
+            // 平台与 sysfs 都给不出电流时，用剩余电荷量的变化反推
+            currentFromChargeCounter()?.let { derived ->
+                return snapshot.copy(currentMa = derived)
+            }
+        }
+        return snapshot
+    }
+
+    private fun currentFromChargeCounter(): Int? {
+        val counter = PlatformBatterySource.getChargeCounter() ?: return null
+        val now = currentTimeMillis()
+        val last = lastChargeCounterUah
+        val lastAt = lastChargeCounterAtMs
+        if (last == null || lastAt <= 0L || now - lastAt > CHARGE_COUNTER_MAX_WINDOW_MS) {
+            lastChargeCounterUah = counter
+            lastChargeCounterAtMs = now
+            return null
+        }
+        val elapsed = now - lastAt
+        if (elapsed < CHARGE_COUNTER_MIN_WINDOW_MS) {
+            return null
+        }
+        val delta = counter - last
+        if (delta == 0L) {
+            // 计数器还没刷新，保留旧基准继续累计
+            return null
+        }
+        lastChargeCounterUah = counter
+        lastChargeCounterAtMs = now
+        return BatteryCurrentDerivation.fromChargeDelta(delta, elapsed)
+            ?.takeIf { kotlin.math.abs(it) <= MAX_PLAUSIBLE_CURRENT_MA }
     }
 
     private fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
@@ -154,6 +197,12 @@ internal expect object PlatformBatterySource {
      * 返回 null 表示不可用。
      */
     fun getCurrentNow(): Long?
+
+    /**
+     * 获取电池剩余电荷量，单位 µAh。
+     * 返回 null 表示不可用。
+     */
+    fun getChargeCounter(): Long?
 
     /**
      * 获取电池电压，单位 mV。

@@ -88,11 +88,19 @@ object BatteryBridge {
      */
     @JvmStatic
     fun getCurrentNow(): Int {
-        batteryManager?.let { bm ->
-            val current = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-            return current
+        initRegistrar()
+        val registrarValue = readRegistrarLong(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)?.toInt()
+        val managerValue = runCatching {
+            batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        }.getOrNull()?.takeIf { it != Int.MIN_VALUE }
+        // 两端读数可能一端为 0 / 不可用，优先非 0 的那一端；都为 0 时保留 0
+        return when {
+            registrarValue != null && registrarValue != 0 -> registrarValue
+            managerValue != null && managerValue != 0 -> managerValue
+            registrarValue != null -> registrarValue
+            managerValue != null -> managerValue
+            else -> Int.MIN_VALUE
         }
-        return Int.MIN_VALUE
     }
 
     @JvmStatic

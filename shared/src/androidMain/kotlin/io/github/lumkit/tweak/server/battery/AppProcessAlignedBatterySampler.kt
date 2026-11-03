@@ -2,6 +2,7 @@ package io.github.lumkit.tweak.server.battery
 
 import android.os.BatteryManager
 import io.github.lumkit.tweak.common.database.battery.BatteryChargeState
+import io.github.lumkit.tweak.common.utils.BatteryCurrentPicker
 import io.github.lumkit.tweak.common.utils.BatteryReadingNormalize
 import io.github.lumkit.tweak.common.utils.BatterySysfsPaths
 import io.github.lumkit.tweak.common.utils.logD
@@ -46,15 +47,21 @@ class AppProcessAlignedBatterySampler : BatterySampler {
     }
 
     private fun readCurrentUa(): Long {
-        val fromBridge = BatteryBridge.getCurrentNow()
-        if (fromBridge != Int.MIN_VALUE && fromBridge != 0) {
-            return fromBridge.toLong()
-        }
+        val platformUa = BatteryBridge.getCurrentNow()
+            .takeIf { it != Int.MIN_VALUE }
+            ?.toLong()
+        var sysfsUa: Long? = null
         for (path in BatterySysfsPaths.currentNowPaths) {
-            readLong(path)?.let { return it }
+            val value = readLong(path) ?: continue
+            sysfsUa = value
+            if (value != 0L) break
         }
-        readUeventLong("POWER_SUPPLY_CURRENT_NOW")?.let { return it }
-        return fromBridge.toLong()
+        return BatteryCurrentPicker.pick(
+            platformUa = platformUa,
+            sysfsUa = sysfsUa,
+            ueventUa = readUeventLong("POWER_SUPPLY_CURRENT_NOW"),
+            normalize = BatteryReadingNormalize::normalizeCurrent,
+        ) ?: 0L
     }
 
     private fun readVoltageMv(): Int? {
