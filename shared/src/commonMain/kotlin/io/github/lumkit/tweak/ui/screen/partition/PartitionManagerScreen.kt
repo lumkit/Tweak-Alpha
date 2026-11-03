@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -48,8 +47,11 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kyant.backdrop.backdrops.layerBackdrop
 import io.github.lumkit.tweak.LocalSnackBarHostState
 import io.github.lumkit.tweak.common.base.BaseViewModel
+import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.common.component.ScreenSurface
 import io.github.lumkit.tweak.common.component.TopBar
+import io.github.lumkit.tweak.common.component.WallpaperScaffold
+import io.github.lumkit.tweak.common.component.rememberWallpaperGlass
 import io.github.lumkit.tweak.common.feature.PartitionDeviceInfo
 import io.github.lumkit.tweak.common.feature.commitBackupPartitions
 import io.github.lumkit.tweak.common.feature.commitFlashPartition
@@ -57,7 +59,6 @@ import io.github.lumkit.tweak.common.feature.isPartitionImagePath
 import io.github.lumkit.tweak.common.feature.listBlockPartitions
 import io.github.lumkit.tweak.common.feature.loadPartitionDeviceInfo
 import io.github.lumkit.tweak.common.utils.TweakDataStore
-import io.github.lumkit.tweak.common.component.LocalBackdrop
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -79,7 +80,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import io.github.lumkit.tweak.common.component.WallpaperScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -94,6 +94,7 @@ import tweak_alpha.shared.generated.resources.Res
 import tweak_alpha.shared.generated.resources.ic_partition_manager
 import tweak_alpha.shared.generated.resources.text_dialog_cancel
 import tweak_alpha.shared.generated.resources.text_dialog_confirm
+import tweak_alpha.shared.generated.resources.text_feature_rule_description_update_sys
 import tweak_alpha.shared.generated.resources.text_go_back
 import tweak_alpha.shared.generated.resources.text_partition_backup_background
 import tweak_alpha.shared.generated.resources.text_partition_backup_confirm_message
@@ -132,7 +133,7 @@ internal val PartitionManagerProvider = object : FeatureProvider {
             capabilities = setOf(Capability.ROOT_ONLY),
             route = Screen.PartitionManager,
             defaultState = FeatureState.ENABLED,
-            ruleDescription = { null },
+            ruleDescription = { stringResource(Res.string.text_feature_rule_description_update_sys) },
         )
 
     @Composable
