@@ -3,15 +3,23 @@ package io.github.lumkit.tweak.common.utils
 /**
  * GPU 信息与调节工具。
  *
- * 该实现会优先探测当前设备实际暴露的 GPU 节点，再按节点类型选择解析方式，
+ * 该实现会优先探测当前设备实际暴露的 GPU 节点，再按节点类型选择解析方式：
+ * - Adreno 设备使用 kgsl 专用节点（[ADRENO_ROOT]）。
+ * - 其他设备在 [DEVFREQ_ROOT] 下按通配规则匹配 GPU devfreq 节点，
+ *   兼容 `gpufreq`、`23140000.gpu`、`13000000.mali` 等不同平台的命名。
  */
 object GpuUtils {
     private const val ADRENO_ROOT = "/sys/class/kgsl/kgsl-3d0"
     private const val ADRENO_DEVFREQ_ROOT = "$ADRENO_ROOT/devfreq"
-    private const val MALI_ROOT = "/sys/class/devfreq/gpufreq"
+    private const val DEVFREQ_ROOT = "/sys/class/devfreq"
+
+    /** MTK 等平台的 GPU devfreq 固定命名。 */
+    private const val MALI_ROOT = "$DEVFREQ_ROOT/gpufreq"
 
     private var platformName: String? = null
     private var gpuVendor: GpuVendor? = null
+    private var gpuDevfreqDir: String? = null
+    private var gpuDevfreqDirResolved = false
     private var gpuParamsDir: String? = null
     private var gpuLoadPath: String? = null
     private var gpuFrequencySource: FrequencySource? = null
@@ -25,6 +33,12 @@ object GpuUtils {
         return detectGpuVendor() == GpuVendor.ADRENO
     }
 
+    /**
+     * 当前设备是否为非 Adreno 的 devfreq GPU。
+     *
+     * 除 Mali 外，展锐等使用 `*.gpu` 节点的平台同样归入该分支：
+     * 它们的频率/负载节点结构一致，只是目录名不同。
+     */
     suspend fun isMaliGpu(): Boolean {
         return detectGpuVendor() == GpuVendor.MALI
     }
@@ -160,19 +174,91 @@ object GpuUtils {
     private suspend fun detectGpuVendor(): GpuVendor {
         gpuVendor?.let { return it }
         val resolvedVendor = when {
+            // Adreno 走 kgsl 专用节点，保持原有逻辑不变
             pathExists(ADRENO_ROOT) -> GpuVendor.ADRENO
-            pathExists(MALI_ROOT) -> GpuVendor.MALI
+            // 其余设备统一从 devfreq 中匹配 GPU 节点（含 Mali 与其他平台）
+            resolveGpuDevfreqDir() != null -> GpuVendor.MALI
             else -> GpuVendor.UNKNOWN
         }
         gpuVendor = resolvedVendor
         return resolvedVendor
     }
 
+    /**
+     * 解析非 Adreno 设备的 GPU devfreq 节点（结果会被缓存）。
+     *
+     * 各平台对节点命名并不统一，常见形式包括：
+     * - `gpufreq`（MTK）
+     * - `23140000.gpu`（展锐等，中兴远航 41 实测）
+     * - `13000000.mali` / `mali`（部分搭载 Mali 的平台）
+     *
+     * 因此这里不再只认固定路径，而是对 [DEVFREQ_ROOT] 下的子节点名做通配匹配。
+     */
+    private suspend fun resolveGpuDevfreqDir(): String? {
+        if (gpuDevfreqDirResolved) {
+            return gpuDevfreqDir
+        }
+
+        val resolvedDir = resolveGpuDevfreqDirUncached()
+        gpuDevfreqDir = resolvedDir
+        gpuDevfreqDirResolved = true
+        return resolvedDir
+    }
+
+    private suspend fun resolveGpuDevfreqDirUncached(): String? {
+        // 固定命名优先，保证既有 MTK 设备的行为完全不变
+        if (pathExists(MALI_ROOT)) {
+            return MALI_ROOT
+        }
+
+        val candidates = listDirectoryOrEmpty(DEVFREQ_ROOT)
+            .map { entry -> if (entry.startsWith('/')) entry else "$DEVFREQ_ROOT/$entry" }
+            .distinct()
+            .filter { nodePath -> isGpuDevfreqNode(nodePath.substringAfterLast('/')) }
+            .sortedBy { nodePath -> devfreqNodePriority(nodePath.substringAfterLast('/')) }
+
+        // 优先选择能直接读到频率的节点，其次再退化为可调节节点
+        return candidates.firstOrNull { nodePath -> pathExists("$nodePath/cur_freq") }
+            ?: candidates.firstOrNull { nodePath -> pathExists("$nodePath/available_frequencies") }
+            ?: candidates.firstOrNull { nodePath -> pathExists("$nodePath/governor") }
+    }
+
+    /** 判断 devfreq 节点名是否属于 GPU。 */
+    internal fun isGpuDevfreqNode(nodeName: String): Boolean {
+        val normalizedName = nodeName.lowercase()
+        if (normalizedName.isBlank()) {
+            return false
+        }
+        // Adreno 的 kgsl devfreq 由专用分支处理，这里不参与匹配，避免影响原有 Adreno 逻辑
+        if ("kgsl" in normalizedName) {
+            return false
+        }
+        return normalizedName.endsWith(".gpu") ||
+            normalizedName.startsWith("gpu") ||
+            "mali" in normalizedName
+    }
+
+    /** 匹配到多个候选节点时的优先级，数值越小越优先。 */
+    internal fun devfreqNodePriority(nodeName: String): Int {
+        val normalizedName = nodeName.lowercase()
+        return when {
+            normalizedName.endsWith(".gpu") -> 0
+            normalizedName == "gpufreq" -> 1
+            "mali" in normalizedName -> 2
+            normalizedName.startsWith("gpu") -> 3
+            else -> 4
+        }
+    }
+
+    private suspend fun listDirectoryOrEmpty(path: String): List<String> {
+        return Files.list(path).getOrNull().orEmpty()
+    }
+
     private suspend fun getGpuParamsDir(): String {
         gpuParamsDir?.let { return it }
         val resolvedPath = when (detectGpuVendor()) {
             GpuVendor.ADRENO -> ADRENO_DEVFREQ_ROOT
-            GpuVendor.MALI -> MALI_ROOT
+            GpuVendor.MALI -> resolveGpuDevfreqDir().orEmpty()
             GpuVendor.UNKNOWN -> ""
         }
         gpuParamsDir = resolvedPath
@@ -182,16 +268,23 @@ object GpuUtils {
     private suspend fun resolveGpuLoadPath(): String? {
         gpuLoadPath?.let { return it.ifBlank { null } }
 
-        val candidates = listOf(
-            "/sys/kernel/gpu/gpu_busy",
-            "$ADRENO_DEVFREQ_ROOT/gpu_load",
-            "$ADRENO_ROOT/gpu_busy_percentage",
-            "$ADRENO_ROOT/gpuload",
-            "$MALI_ROOT/mali_ondemand/utilisation",
-            "/sys/kernel/debug/ged/hal/gpu_utilization",
-            "/sys/kernel/ged/hal/gpu_utilization",
-            "/sys/module/ged/parameters/gpu_loading",
-        )
+        // 负载节点与 GPU devfreq 节点同源，跟随通配匹配结果一起变化
+        val paramsDir = getGpuParamsDir()
+        val candidates = buildList {
+            add("/sys/kernel/gpu/gpu_busy")
+            add("$ADRENO_DEVFREQ_ROOT/gpu_load")
+            add("$ADRENO_ROOT/gpu_busy_percentage")
+            add("$ADRENO_ROOT/gpuload")
+            if (paramsDir.isNotBlank()) {
+                add("$paramsDir/gpu_load")
+                add("$paramsDir/gpu_busy_percentage")
+                add("$paramsDir/load")
+                add("$paramsDir/mali_ondemand/utilisation")
+            }
+            add("/sys/kernel/debug/ged/hal/gpu_utilization")
+            add("/sys/kernel/ged/hal/gpu_utilization")
+            add("/sys/module/ged/parameters/gpu_loading")
+        }
 
         val resolvedPath = candidates.firstOrNull { pathExists(it) }.orEmpty()
         gpuLoadPath = resolvedPath
