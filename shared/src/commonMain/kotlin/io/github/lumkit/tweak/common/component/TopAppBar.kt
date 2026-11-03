@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.Backdrop
@@ -46,6 +44,7 @@ fun TopBar(
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
     val renderEffectSupported = remember { isAdvancedRenderEffectSupported() }
     val wallpaperVisible = LocalWallpaperVisible.current
+    val enabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
     // 不支持模糊但显示壁纸时让出底色，交给 glassBlur 的 60% 透明表面
     val transparentGlass = advancedBackdropEffectSupported || transparentBackground ||
@@ -65,6 +64,20 @@ fun TopBar(
         return
     }
 
+    // 只有玻璃生效时才需要底部圆角；关闭后必须回到完整矩形，且不再挂 clip
+    val glassActive = enableWallpaperLiquidGlass && enabled && renderEffectSupported
+    val shape = remember(glassActive) {
+        if (glassActive) {
+            val radius = CardDefaults.CornerRadius
+            Rectangle.copy(
+                bottomStart = radius,
+                bottomEnd = radius,
+            )
+        } else {
+            Rectangle
+        }
+    }
+
     TopAppBar(
         title = title,
         largeTitle = largeTitle,
@@ -78,17 +91,10 @@ fun TopBar(
         navigationIcon = navigationIcon,
         actions = actions,
         modifier = modifier.fillMaxWidth()
+            .then(if (glassActive) Modifier.clip(shape) else Modifier)
             .glassBlur(
                 backdrop = backdrop,
-                shape = if (enableWallpaperLiquidGlass) {
-                    val radius = CardDefaults.CornerRadius
-                    Rectangle.copy(
-                        bottomStart = radius,
-                        bottomEnd = radius,
-                    )
-                } else {
-                    RoundedCornerShape(0.dp)
-                }
+                shape = shape
             )
     )
 }
@@ -109,23 +115,28 @@ fun SmallTopAppBar(
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
     val renderEffectSupported = remember { isAdvancedRenderEffectSupported() }
     val wallpaperVisible = LocalWallpaperVisible.current
+    val enabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
     val transparentGlass = advancedBackdropEffectSupported ||
         (wallpaperVisible && !renderEffectSupported)
     val density = LocalDensity.current
 
-    val shape = if (enableWallpaperLiquidGlass) {
-        val radius = CardDefaults.CornerRadius
-        Rectangle.copy(
-            bottomStart = radius,
-            bottomEnd = radius,
-        )
-    } else {
-        RoundedCornerShape(0.dp)
+    // 只有玻璃生效时才需要底部圆角；关闭后必须回到完整矩形，且不再挂 clip
+    val glassActive = enableWallpaperLiquidGlass && enabled && renderEffectSupported
+    val shape = remember(glassActive) {
+        if (glassActive) {
+            val radius = CardDefaults.CornerRadius
+            Rectangle.copy(
+                bottomStart = radius,
+                bottomEnd = radius,
+            )
+        } else {
+            Rectangle
+        }
     }
     Column(
         modifier = modifier.fillMaxWidth()
-            .clip(shape)
+            .then(if (glassActive) Modifier.clip(shape) else Modifier)
             .glassBlur(
                 backdrop = backdrop,
                 shape = shape
@@ -146,6 +157,7 @@ fun SmallTopAppBar(
             navigationIcon = navigationIcon,
             actions = actions,
             modifier = Modifier.fillMaxWidth()
+                .then(if (glassActive) Modifier.clip(shape) else Modifier)
         )
 
         expander?.invoke(this)

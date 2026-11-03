@@ -76,6 +76,7 @@ import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
 import io.github.lumkit.tweak.common.utils.jumpToAppInfo
 import io.github.lumkit.tweak.common.utils.rememberRequestOverlayPermission
+import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.model.ProcessInfo
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
@@ -576,7 +577,8 @@ private fun ProcessFilterToolbar(
         glassFallbackColor(background)
     }
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
-    val shape = if (enableWallpaperLiquidGlass) {
+    val enabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
+    val shape = if (enableWallpaperLiquidGlass && enabled) {
         val radius = CardDefaults.CornerRadius
         Rectangle.copy(
             topStart = radius,

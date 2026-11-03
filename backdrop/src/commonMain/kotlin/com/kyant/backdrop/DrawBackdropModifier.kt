@@ -22,6 +22,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ObserverModifierNode
+import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -172,6 +173,10 @@ private class DrawBackdropElement(
     }
 
     override fun update(node: DrawBackdropNode) {
+        // 裁剪图层在 place 阶段才写入，形状类型变化后必须重新放置，
+        // 否则关闭圆角/玻璃后旧轮廓会继续生效（表现为偶发圆角）。
+        // 只比较类型：部分形状实现没有 equals，逐帧比较会带来无谓的重新布局。
+        val shapeChanged = node.shapeProvider.innerShape::class != shapeProvider.innerShape::class
         node.backdrop = backdrop
         node.shapeProvider = shapeProvider
         node.effects = effects
@@ -185,6 +190,9 @@ private class DrawBackdropElement(
         node.onDrawSurface = onDrawSurface
         node.onDrawFront = onDrawFront
         node.invalidateDrawCache()
+        if (shapeChanged) {
+            node.invalidatePlacement()
+        }
     }
 
     override fun InspectorInfo.inspectableProperties() {

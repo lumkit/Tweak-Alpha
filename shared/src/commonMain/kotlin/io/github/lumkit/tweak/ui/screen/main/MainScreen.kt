@@ -96,6 +96,7 @@ private fun BoxScope.NavBar(
     val contentColor = MiuixTheme.colorScheme.onSurface
     val enabledFloatNavBar by AppearanceSettingsStore.enabledFloatNavBar.collectAsStateWithLifecycle()
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
+    val blurEnabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
 
     AnimatedContent(
         targetState = enabledFloatNavBar,
@@ -186,7 +187,7 @@ private fun BoxScope.NavBar(
         }
     ) { enabled ->
         if (enabled) {
-            val shape = if (enableWallpaperLiquidGlass) {
+            val shape = if (enableWallpaperLiquidGlass && blurEnabled) {
                 val radius = CardDefaults.CornerRadius
                 Rectangle.copy(
                     topStart = radius,

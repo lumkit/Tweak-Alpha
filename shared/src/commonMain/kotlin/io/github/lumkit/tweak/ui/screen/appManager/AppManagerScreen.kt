@@ -99,6 +99,7 @@ import io.github.lumkit.tweak.common.utils.AppsHelper
 import io.github.lumkit.tweak.common.utils.TweakDataStore
 import io.github.lumkit.tweak.common.utils.formatDateTime
 import io.github.lumkit.tweak.common.utils.isAdvancedBackdropEffectSupported
+import io.github.lumkit.tweak.model.AppearanceSettingsStore
 import io.github.lumkit.tweak.navigation.LocalNavigator
 import io.github.lumkit.tweak.navigation.Screen
 import io.github.lumkit.tweak.ui.screen.feature.FeatureProvider
@@ -695,6 +696,7 @@ private fun AppManagerNavBar(
     val scope = rememberCoroutineScope()
     val background = MiuixTheme.colorScheme.surface
     val advancedBackdropEffectSupported = remember { isAdvancedBackdropEffectSupported() }
+    val enabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
     val barColor = if (advancedBackdropEffectSupported) {
         MiuixTheme.colorScheme.surfaceContainer.copy(.5f)
@@ -702,7 +704,7 @@ private fun AppManagerNavBar(
         glassFallbackColor(background)
     }
 
-    val shape = if (enableWallpaperLiquidGlass) {
+    val shape = if (enableWallpaperLiquidGlass && enabled) {
         val radius = CardDefaults.CornerRadius
         Rectangle.copy(
             topStart = radius,
@@ -884,6 +886,7 @@ private fun BoxScope.BottomToolbar(
     var restoreDialogState by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val enableWallpaperLiquidGlass by TweakDataStore.wallpaperLiquidGlassFlow().collectAsStateWithLifecycle(false)
+    val enabled by AppearanceSettingsStore.enabledBlur.collectAsStateWithLifecycle()
 
     ForceStopDialog(
         show = forceDialogState,
@@ -951,7 +954,7 @@ private fun BoxScope.BottomToolbar(
         }
     )
 
-    val shape = if (enableWallpaperLiquidGlass) {
+    val shape = if (enableWallpaperLiquidGlass && enabled) {
         val radius = CardDefaults.CornerRadius
         Rectangle.copy(
             topStart = radius,

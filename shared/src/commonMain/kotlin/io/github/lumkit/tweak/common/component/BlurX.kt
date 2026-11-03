@@ -58,15 +58,17 @@ fun Modifier.glassBlur(
         },
         effects = {
             val l = (luminance * 2f - 1f).let { sign(it) * it * it }
-            colorControls(
-                brightness =
-                    if (l > 0f) lerp(0.1f, 0.5f, l)
-                    else lerp(0.1f, -0.2f, -l),
-                contrast =
-                    if (l > 0f) lerp(1f, 0f, l)
-                    else 1f,
-                saturation = 1.5f
-            )
+            if (enableWallpaperLiquidGlass && enabled) {
+                colorControls(
+                    brightness =
+                        if (l > 0f) lerp(0.1f, 0.5f, l)
+                        else lerp(0.1f, -0.2f, -l),
+                    contrast =
+                        if (l > 0f) lerp(1f, 0f, l)
+                        else 1f,
+                    saturation = 1.5f
+                )
+            }
 
             if (supported && enabled) {
                 blur(
@@ -75,7 +77,7 @@ fun Modifier.glassBlur(
                 )
             }
             if (advancedBackdropEffectSupported && enabled && enableWallpaperLiquidGlass) {
-                lens(24f.dp.toPx(), size.minDimension / 2.5f, depthEffect = true)
+                lens(24f.dp.toPx(), size.minDimension / 2.5f, depthEffect = true, chromaticAberration = true)
             }
         },
         shadow = { shadow },
@@ -87,7 +89,7 @@ fun Modifier.glassBlur(
             }
         },
         highlight = {
-            if (enableWallpaperLiquidGlass) {
+            if (enableWallpaperLiquidGlass && enabled) {
                 Highlight.Plain
             } else {
                 null
